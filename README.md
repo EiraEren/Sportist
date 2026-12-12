@@ -18,7 +18,7 @@ Günlük sporunu takip eden ve sana göre öneri veren uygulama. Android APK'sı
 - Her sürüm aynı sabit anahtarla imzalanır → güncellemeler eskisinin üstüne kurulur, veriler silinmez
 
 ## Masaüstü
-Repo **Settings → Pages → Source: GitHub Actions** yapılırsa uygulama `https://eiraeren.github.io/sportist/` adresinde açılır (Chrome'da "Yükle" ile uygulama gibi kurulabilir). Telefondaki veriyi masaüstüne taşımak için Profil → Dışa aktar / İçe aktar.
+Repo **Settings → Pages → Source: GitHub Actions** yapılırsa uygulama `https://eiraeren.github.io/Sportist/` adresinde açılır (Chrome'da "Yükle" ile uygulama gibi kurulabilir). Telefondaki veriyi masaüstüne taşımak için Profil → Dışa aktar / İçe aktar.
 
 ## Yapı
 - `app/src/main/assets/www/` — arayüz (HTML/CSS/JS)

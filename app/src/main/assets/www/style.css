@@ -275,3 +275,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 .side .tab{width:100%}
 .timer .tsel{flex-wrap:wrap;justify-content:center;overflow:visible;max-width:440px}
 .timer .tsel button{width:44px;height:44px;font-size:22px}
+@media(min-width:900px){
+  .sheet-wrap .sheet{transform:translate(-50%,-46%)}
+  .sheet-wrap.on .sheet{transform:translate(-50%,-50%)}
+}
