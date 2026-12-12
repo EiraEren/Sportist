@@ -8,6 +8,8 @@ const $ = s => document.querySelector(s);
 const TYPES = {
   kosu:      { ad: 'Koşu',          ic: '🏃', met: 9.8, km: true,  g: ['bacak', 'kardiyo'] },
   yuruyus:   { ad: 'Yürüyüş',       ic: '🚶', met: 3.8, km: true,  g: ['bacak', 'kardiyo'] },
+  sinav:     { ad: 'Şınav',         ic: '💪', met: 3.8, km: false, adet: true, g: ['gogus', 'kol', 'omuz'] },
+  mekik:     { ad: 'Mekik',         ic: '🧎', met: 3.8, km: false, adet: true, g: ['karin'] },
   bisiklet:  { ad: 'Bisiklet',      ic: '🚴', met: 7.5, km: true,  g: ['bacak', 'kardiyo'] },
   fitness:   { ad: 'Ağırlık',       ic: '🏋️', met: 5.0, km: false, g: [] },
   yuzme:     { ad: 'Yüzme',         ic: '🏊', met: 7.0, km: true,  g: ['sirt', 'omuz', 'kol', 'bacak', 'kardiyo'] },
@@ -250,6 +252,8 @@ function badges() {
     ['cesit', '🎨', 'Çok Yönlü', '5 farklı spor', types >= 5],
     ['erken', '🐦', 'Erkenci', '08:00 öncesi antrenman', W.some(w => w.time && w.time < '08:00')],
     ['gece', '🦉', 'Gece Kuşu', '22:00 sonrası antrenman', W.some(w => w.time && w.time >= '22:00')],
+    ['sinav', '💪', 'Şınav Ustası', 'Toplam 1000 şınav', sum(W.filter(w => w.type === 'sinav'), w => w.reps) >= 1000],
+    ['mekik', '🧎', 'Çelik Karın', 'Toplam 1000 mekik', sum(W.filter(w => w.type === 'mekik'), w => w.reps) >= 1000],
     ['uzun', '🧗', 'Uzun Soluk', 'Tek seferde 2 saat', W.some(w => w.duration >= 120)],
   ].map(([id, ic, ad, ds, ok]) => ({ id, ic, ad, ds, ok }));
 }
@@ -260,6 +264,7 @@ function records(W) {
       const k = 'km_' + w.type; if (!r[k] || w.distance > r[k].v) r[k] = { v: w.distance, w };
       if (w.type === 'kosu' && w.distance >= 1) { const p = w.duration / w.distance; if (!r.pace || p < r.pace.v) r.pace = { v: p, w }; }
     }
+    if (w.reps > 0) { const k = 'reps_' + w.type; if (!r[k] || w.reps > r[k].v) r[k] = { v: w.reps, w }; }
     if (!r.dur || w.duration > r.dur.v) r.dur = { v: w.duration, w };
     (w.exercises || []).forEach(e => (e.sets || []).forEach(s => { const kg = +s.kg || 0; if (kg > 0) { const k = 'ex_' + e.ad.trim().toLowerCase(); if (!r[k] || kg > r[k].v) r[k] = { v: kg, ad: e.ad, w }; } }));
   });
@@ -317,7 +322,7 @@ function ask(title, msg, okTxt, danger) {
 /* ---------- Görünümler ---------- */
 function woRow(w) {
   const T = TYPES[w.type] || { ic: '🏅', ad: w.type };
-  const sub = [w.time, w.distance ? num(w.distance) + ' km' : '', w.exercises && w.exercises.length ? w.exercises.length + ' hareket' : '', RPE[w.rpe].split(' ')[0] + ' ' + (RPE[w.rpe].split(' ')[1] || '')].filter(Boolean).join(' · ');
+  const sub = [w.time, w.reps ? w.reps + ' tekrar' : '', w.distance ? num(w.distance) + ' km' : '', w.exercises && w.exercises.length ? w.exercises.length + ' hareket' : '', RPE[w.rpe].split(' ')[0] + ' ' + (RPE[w.rpe].split(' ')[1] || '')].filter(Boolean).join(' · ');
   return '<div class="wo" data-a="detail" data-v="' + w.id + '"><div class="ic">' + T.ic + '</div><div class="t"><b>' + esc(T.ad) + '</b><span>' + esc(sub) + '</span></div><div class="r"><b>' + fmtMin(w.duration) + '</b>' + w.kcal + ' kcal</div></div>';
 }
 function vHome() {
@@ -421,6 +426,8 @@ function vStats() {
   if (R.km_bisiklet) prs.push(['🚴', 'En uzun bisiklet', num(R.km_bisiklet.v) + ' km']);
   if (R.km_yuzme) prs.push(['🏊', 'En uzun yüzme', num(R.km_yuzme.v) + ' km']);
   if (R.km_yuruyus) prs.push(['🚶', 'En uzun yürüyüş', num(R.km_yuruyus.v) + ' km']);
+  if (R.reps_sinav) prs.push(['💪', 'En çok şınav (tek seferde)', R.reps_sinav.v + ' tekrar']);
+  if (R.reps_mekik) prs.push(['🧎', 'En çok mekik (tek seferde)', R.reps_mekik.v + ' tekrar']);
   if (R.dur) prs.push(['⏱️', 'En uzun antrenman', fmtMin(R.dur.v)]);
   prs.push(['🔥', 'En uzun seri', bestStreak() + ' gün']);
   Object.keys(R).filter(k => k.startsWith('ex_')).map(k => R[k]).sort((a, b) => b.v - a.v).slice(0, 6).forEach(x => prs.push(['🏋️', esc(x.ad), num(x.v) + ' kg']));
@@ -470,7 +477,7 @@ function openAdd(pre) {
     openSheet(shTitle('Ne yaptın?') + '<div class="types">' + Object.entries(TYPES).map(([k, T]) => '<button class="ty" data-a="pickType" data-v="' + k + '"><span class="em">' + T.ic + '</span>' + T.ad + '</button>').join('') + '</div>');
     openAdd.date = pre.date; return;
   }
-  F = Object.assign({ id: null, date: today(), time: nowHM(), duration: 30, distance: '', rpe: 5, notes: '', exercises: [] }, JSON.parse(JSON.stringify(pre)));
+  F = Object.assign({ id: null, date: today(), time: nowHM(), duration: TYPES[pre.type].adet ? 5 : 30, reps: '', distance: '', rpe: 5, notes: '', exercises: [] }, JSON.parse(JSON.stringify(pre)));
   if (F.type === 'fitness' && !F.exercises.length && pre.list && pre.list.length) {
     F.exercises = pre.list.map(s => { const ad = s.split(' — ')[0], e = EXS.find(x => x.ad === ad); const rp = (s.match(/×(\d+)/) || [])[1] || 10; const n = +((s.match(/(\d)×/) || [])[1] || 3); return e ? { ad, g: e.g, sets: Array.from({ length: n }, () => ({ r: +rp, kg: '' })) } : null; }).filter(Boolean);
   }
@@ -481,7 +488,8 @@ function renderForm() {
   const T = TYPES[F.type];
   const h = shTitle('<span style="font-size:28px">' + T.ic + '</span> ' + T.ad) +
     '<div class="fld"><div class="two"><div><label class="sm mu">Tarih</label><input type="date" data-f="date" value="' + F.date + '" max="' + today() + '"></div><div><label class="sm mu">Saat</label><input type="time" data-f="time" value="' + F.time + '"></div></div></div>' +
-    '<div class="fld"><label>Süre (dakika)</label><input type="number" inputmode="numeric" min="1" data-f="duration" value="' + F.duration + '"><div class="chips">' + [15, 20, 30, 45, 60, 90].map(v => '<button class="' + (+F.duration === v ? 'on' : '') + '" data-a="dur" data-v="' + v + '">' + v + '</button>').join('') + '</div></div>' +
+    (T.adet ? '<div class="fld"><label>Tekrar sayısı (toplam)</label><input type="number" inputmode="numeric" min="1" data-f="reps" value="' + F.reps + '" placeholder="ör. 40"><div class="chips">' + [10, 20, 30, 50, 100].map(v => '<button class="' + (+F.reps === v ? 'on' : '') + '" data-a="reps" data-v="' + v + '">' + v + '</button>').join('') + '</div></div>' : '') +
+    '<div class="fld"><label>Süre (dakika)</label><input type="number" inputmode="numeric" min="1" data-f="duration" value="' + F.duration + '"><div class="chips">' + (T.adet ? [3, 5, 10, 15, 20] : [15, 20, 30, 45, 60, 90]).map(v => '<button class="' + (+F.duration === v ? 'on' : '') + '" data-a="dur" data-v="' + v + '">' + v + '</button>').join('') + '</div></div>' +
     (T.km ? '<div class="fld"><label>Mesafe (km)</label><input type="number" inputmode="decimal" step="0.01" min="0" data-f="distance" value="' + F.distance + '" placeholder="ör. 5.2"><div class="sm mu" id="pace" style="margin-top:6px"></div></div>' : '') +
     '<div class="fld"><label>Zorluk</label><div class="rpe">' + Array.from({ length: 10 }, (_, i) => '<button class="' + (F.rpe === i + 1 ? 'on' : '') + '" data-a="rpe" data-v="' + (i + 1) + '">' + (i + 1) + '</button>').join('') + '</div><div class="rpelbl" id="rpelbl">' + RPE[F.rpe] + '</div></div>' +
     (F.type === 'fitness' ? '<div class="fld"><label>Hareketler</label><div id="exs">' + exHtml() + '</div><datalist id="exlist">' + EXS.map(e => '<option value="' + esc(e.ad) + '">').join('') + '</datalist>' +
@@ -502,6 +510,7 @@ function updPace() {
   const k = $('#kcalv'); if (k) k.textContent = kcalOf(F.type, +F.duration || 0, F.rpe) + ' kcal';
   const p = $('#pace'); if (p) p.textContent = +F.distance > 0 && +F.duration > 0 ? 'Tempo: ' + paceStr(F.duration / F.distance) + ' · Hız: ' + num(F.distance / (F.duration / 60)) + ' km/s' : '';
 }
+const T_adet = t => !!(TYPES[t] && TYPES[t].adet);
 function saveW() {
   const dur = Math.round(+F.duration);
   if (!dur || dur < 1) return toast('Süreyi gir ⏱️');
@@ -510,6 +519,7 @@ function saveW() {
   const w = {
     id: F.id || uid(), date: F.date, time: F.time || nowHM(), type: F.type, duration: dur,
     distance: TYPES[F.type].km && +F.distance > 0 ? Math.round(+F.distance * 100) / 100 : 0,
+    reps: T_adet(F.type) && +F.reps > 0 ? Math.round(+F.reps) : 0,
     rpe: F.rpe, notes: (F.notes || '').trim(), kcal: kcalOf(F.type, dur, F.rpe),
     exercises: F.type === 'fitness' ? F.exercises.filter(e => e.ad.trim()).map(e => ({ ad: e.ad.trim(), g: e.g || (EXS.find(x => x.ad.toLowerCase() === e.ad.trim().toLowerCase()) || {}).g || '', sets: e.sets.filter(s => +s.r > 0).map(s => ({ r: +s.r, kg: +s.kg || 0 })) })) : [],
   };
@@ -518,7 +528,7 @@ function saveW() {
   save(); closeSheet();
   const newB = badges().filter(b => b.ok && !beforeB.includes(b.id));
   const R = records([w]), msgs = [];
-  Object.keys(R).forEach(k => { if (k.startsWith('km_') || k.startsWith('ex_') || k === 'pace') { const old = beforeR[k]; const better = k === 'pace' ? (!old || R[k].v < old.v) : (!old || R[k].v > old.v); if (better && old) msgs.push(k === 'pace' ? 'tempo ' + paceStr(R[k].v) : k.startsWith('ex_') ? R[k].ad + ' ' + num(R[k].v) + ' kg' : num(R[k].v) + ' km'); } });
+  Object.keys(R).forEach(k => { if (k.startsWith('km_') || k.startsWith('ex_') || k.startsWith('reps_') || k === 'pace') { const old = beforeR[k]; const better = k === 'pace' ? (!old || R[k].v < old.v) : (!old || R[k].v > old.v); if (better && old) msgs.push(k === 'pace' ? 'tempo ' + paceStr(R[k].v) : k.startsWith('ex_') ? R[k].ad + ' ' + num(R[k].v) + ' kg' : k.startsWith('reps_') ? R[k].v + ' ' + TYPES[k.slice(5)].ad.toLocaleLowerCase('tr') : num(R[k].v) + ' km'); } });
   U.sel = w.date;
   render();
   if (newB.length) { confetti(); toast('🏅 Yeni rozet: ' + newB.map(b => b.ic + ' ' + b.ad).join(', '), 3800); }
@@ -530,7 +540,7 @@ function detail(id) {
   const T = TYPES[w.type];
   openSheet(shTitle('<span style="font-size:28px">' + T.ic + '</span> ' + T.ad) +
     '<div class="mu">' + fmtDay(w.date) + ' · ' + w.time + '</div>' +
-    '<div class="det"><div><b>' + fmtMin(w.duration) + '</b><span>süre</span></div><div><b>' + w.kcal + '</b><span>kcal</span></div><div><b>' + w.rpe + '/10</b><span>zorluk</span></div>' +
+    '<div class="det"><div><b>' + fmtMin(w.duration) + '</b><span>süre</span></div><div><b>' + w.kcal + '</b><span>kcal</span></div><div><b>' + w.rpe + '/10</b><span>zorluk</span></div>' + (w.reps ? '<div><b>' + w.reps + '</b><span>tekrar</span></div>' : '') +
     (w.distance ? '<div><b>' + num(w.distance) + ' km</b><span>mesafe</span></div><div><b>' + paceStr(w.duration / w.distance).replace(' /km', '') + '</b><span>dk/km</span></div><div><b>' + num(w.distance / (w.duration / 60)) + '</b><span>km/s</span></div>' : '') + '</div>' +
     (w.exercises && w.exercises.length ? '<div class="card" style="box-shadow:none">' + w.exercises.map(e => '<div class="pr"><span class="t"><b style="color:var(--tx)">' + esc(e.ad) + '</b><br><span class="sm mu">' + e.sets.map(s => s.r + (s.kg ? '×' + num(s.kg) + 'kg' : '')).join(' · ') + '</span></span><span class="chip">' + (GROUPS[e.g] || '') + '</span></div>').join('') + '</div>' : '') +
     (w.notes ? '<p style="line-height:1.5">📝 ' + esc(w.notes) + '</p>' : '') +
@@ -633,6 +643,7 @@ const ACT = {
   askYes: () => { const r = ask.res; ask.res = null; closeSheet(); r && r(true); },
   askNo: () => { const r = ask.res; ask.res = null; closeSheet(); r && r(false); },
   dur: v => { F.duration = +v; renderForm(); },
+  reps: v => { F.reps = +v; renderForm(); },
   rpe: v => { F.rpe = +v; document.querySelectorAll('.rpe button').forEach((b, i) => b.classList.toggle('on', i + 1 === F.rpe)); $('#rpelbl').textContent = RPE[F.rpe]; updPace(); },
   exGroup: v => { const used = F.exercises.map(e => e.ad); const e = EXS.find(x => x.g === v && !used.includes(x.ad)) || EXS.find(x => x.g === v); F.exercises.push({ ad: e.ad, g: v, sets: [{ r: 10, kg: '' }, { r: 10, kg: '' }, { r: 10, kg: '' }] }); $('#exs').innerHTML = exHtml(); },
   exAdd: () => { F.exercises.push({ ad: '', g: '', sets: [{ r: 10, kg: '' }] }); $('#exs').innerHTML = exHtml(); },
