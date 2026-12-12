@@ -11,6 +11,7 @@ Günlük sporunu takip eden ve sana göre öneri veren uygulama. Android APK'sı
 - Kilo takibi ve grafiği, günlük **hatırlatma bildirimi** (o gün spor yaptıysan gelmez)
 - Açık/koyu tema, yedekle/geri yükle (JSON), haftalık özeti paylaş
 - **Sağlık verileri (Health Connect)**: adım, nabız, dinlenik nabız, uyku, mesafe, aktif kalori, kilo; saatteki antrenmanlar otomatik aktarılır; öneriler uyku ve nabza göre ayarlanır
+- **Saatlik adım**: telefonun kendi adım sensörü (her 15 dk) ve **Sportist saat uygulaması** (Wear OS, Health Services) saat saat ölçer
 - İnternet gerektirmez, veriler cihazda kalır
 
 ## Derleme
@@ -25,3 +26,7 @@ Repo **Settings → Pages → Source: GitHub Actions** yapılırsa uygulama `htt
 - `app/src/main/assets/www/` — arayüz (HTML/CSS/JS)
 - `app/src/main/java/.../MainActivity.java` — WebView kabuğu, dosya kaydetme, paylaşma, titreşim
 - `ReminderReceiver.java` — günlük hatırlatma
+
+## Saat uygulaması (Wear OS / Galaxy Watch)
+Releases'te `SportistSaat.apk` var. Telefondaki Sportist ile aynı paket adı ve imzayı taşır; saatte açıp **Başlat**'a basınca adımları arka planda sayar ve telefona gönderir.
+Kurulum (Play Store'a çıkana kadar): saatte *Ayarlar → Geliştirici seçenekleri → Kablosuz hata ayıklama* açıp `adb install SportistSaat.apk` ya da telefondan "Bugjaeger" gibi bir ADB uygulamasıyla yükle.
