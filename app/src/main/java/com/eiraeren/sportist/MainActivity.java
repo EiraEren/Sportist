@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         gizlilikGoster = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE".equals(getIntent().getAction())
                 || "android.intent.action.VIEW_PERMISSION_USAGE".equals(getIntent().getAction());
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor(gece() ? "#1F1E1D" : "#FAF9F5"));
+        web.setBackgroundColor(Color.parseColor(gece() ? "#000000" : "#FAF9F5"));
         setContentView(web);
 
         WebSettings s = web.getSettings();

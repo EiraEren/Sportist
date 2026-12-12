@@ -427,7 +427,7 @@ function applyTheme() {
   let dark = th === 'dark';
   if (th === 'auto') dark = A && A.isNight ? A.isNight() : matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  if (A && A.setBars) A.setBars(dark ? '#1F1E1D' : '#FAF9F5', !dark);
+  if (A && A.setBars) A.setBars(dark ? '#000000' : '#FAF9F5', !dark);
 }
 window.temaYenile = applyTheme;
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {}
