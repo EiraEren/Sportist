@@ -288,8 +288,23 @@ function records(W) {
 const paceStr = p => Math.floor(p) + ':' + pad(Math.round((p % 1) * 60)) + ' /km';
 
 /* ---------- Sağlık (Health Connect) ---------- */
-const hd = d => (S.health && S.health.days[d]) || {};
-const hasHealth = () => !!(S.health && Object.keys(S.health.days).length);
+/* Sportist'in kendi ölçtüğü saatlik adımlar (telefon sensörü + saat uygulaması) */
+let LOCAL = { tel: {}, saat: {}, telAcik: false, sensor: false, telT: 0, saatT: 0 };
+function loadLocal() { try { if (A && A.yerelAdim) LOCAL = Object.assign(LOCAL, JSON.parse(A.yerelAdim() || '{}')); } catch (e) {} }
+function localHourly(d) {
+  const t = (LOCAL.tel || {})[d] || {}, w = (LOCAL.saat || {})[d] || {};
+  const tel = [], saat = [], v = [];
+  for (let h = 0; h < 24; h++) { const a = Math.round(+t[h] || 0), b = Math.round(+w[h] || 0); tel.push(a); saat.push(b); v.push(Math.max(a, b)); }
+  return { tel, saat, v, telVar: tel.some(x => x), saatVar: saat.some(x => x) };
+}
+const localSum = d => localHourly(d).v.reduce((a, b) => a + b, 0);
+const hd = d => {
+  const b = (S.health && S.health.days[d]) || {};
+  if (b.adim == null) { const l = localSum(d); if (l) return Object.assign({}, b, { adim: l, yerel: true }); }
+  return b;
+};
+const hasLocal = () => Object.keys(LOCAL.tel || {}).length + Object.keys(LOCAL.saat || {}).length > 0;
+const hasHealth = () => !!(S.health && Object.keys(S.health.days).length) || hasLocal();
 function avgOf(n, k, skipToday) {
   const t = today(); let s = 0, c = 0;
   for (let i = skipToday ? 1 : 0; i < n + (skipToday ? 1 : 0); i++) { const v = hd(addD(t, -i))[k]; if (v) { s += v; c++; } }
@@ -303,7 +318,7 @@ function healthCard() {
     if (!(A && A.saglikDurum)) return '';
     return '<div class="card hconn"><div class="hcart">' + ill('yuruyus') + '</div><div><h3 style="margin-bottom:6px">Saatini ve telefonunu bağla</h3>' +
       '<p class="sm mu" style="margin:0 0 12px;line-height:1.45">Adım, nabız, uyku ve saatte kaydettiğin antrenmanlar Health Connect üzerinden buraya gelsin. Öneriler de buna göre ayarlansın.</p>' +
-      '<button class="btn primary" data-a="hcLink">' + ui('heart') + 'Sağlık verilerini bağla</button></div></div>';
+      '<div class="btnrow"><button class="btn primary" data-a="hcLink">' + ui('heart') + 'Sağlık verilerini bağla</button>' + (LOCAL.sensor && !LOCAL.telAcik ? '<button class="btn ghost" data-a="telToggle">' + ui('pin') + 'Telefon adım sayacı</button>' : '') + '</div></div></div>';
   }
   const H = hd(t), st = H.adim || 0, g = P.stepGoal, pct = Math.min(1, st / g), R = 42, C = 2 * Math.PI * R;
   let bars = '', mx = g;
@@ -311,7 +326,7 @@ function healthCard() {
   bars = ds.map(d => { const v = hd(d).adim || 0; return '<div class="sb" data-a="steps" data-v="' + d + '"><i class="' + (v >= g ? 'ok' : '') + (d === t ? ' tod' : '') + '" style="height:' + Math.max(4, v / mx * 100) + '%"></i><span>' + GUN[dow(d)].charAt(0) + '</span></div>'; }).join('');
   const lastSleep = H.uyku, rhr = H.dinlenik || avgOf(3, 'dinlenik'), hr = H.nabiz;
   const mini = (ic, v, l, c) => '<div class="hm ' + (c || '') + '"><span class="tic">' + ui(ic) + '</span><b>' + v + '</b><span>' + l + '</span></div>';
-  return '<div class="card"><h3>Sağlık <span class="mu">' + (S.health.last ? agoTxt(S.health.last) : '') + (A ? ' · <a data-a="hcLink" class="lnk">yenile</a>' : '') + '</span></h3>' +
+  return '<div class="card"><h3>Sağlık <span class="mu">' + (S.health.last ? agoTxt(S.health.last) + ' · ' : '') + (A && S.health.linked ? '<a data-a="hcLink" class="lnk">yenile</a>' : '') + '</span></h3>' +
     '<div class="steps" data-a="steps" data-v="' + t + '"><div class="ringbox sm"><svg width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--acs)" stroke-width="10"/>' +
     '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="' + (pct >= 1 ? '#6E9A62' : 'url(#gr2)') + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - pct) + '"/>' +
     '<defs><linearGradient id="gr2"><stop offset="0" stop-color="#E89A7A"/><stop offset="1" stop-color="#C15F3C"/></linearGradient></defs></svg>' +
@@ -378,21 +393,24 @@ function stepSheet(d) {
   let mx = g; const days = []; for (let i = 29; i >= 0; i--) { const x = addD(t, -i); days.push(x); mx = Math.max(mx, hd(x).adim || 0); }
   const strip = days.map(x => { const v = hd(x).adim || 0, dd = pd(x); return '<button class="dchip' + (x === d ? ' on' : '') + (v >= g ? ' ok' : '') + '" data-a="steps" data-v="' + x + '"><span>' + (x === t ? 'Bugün' : x === addD(t, -1) ? 'Dün' : GUN[dow(x)]) + '</span><b>' + dd.getDate() + '</b><i><em style="height:' + Math.max(6, v / mx * 100) + '%"></em></i></button>'; }).join('');
   // saatlik
-  const hr = HOURLY[d];
-  if (A && A.saglikSaatlik && (!hr || (d === t && Date.now() - hr.ts > 120000))) A.saglikSaatlik(d);
-  let hourly;
-  if (!A || !A.saglikSaatlik) hourly = '<div class="sm mu">Saatlik dağılım yalnızca telefonda görünür.</div>';
-  else if (!hr) hourly = '<div class="hload">Saatlik dağılım yükleniyor…</div>';
-  else if (hr.err) hourly = '<div class="sm mu">Saatlik veri okunamadı.</div>';
-  else if (hr.kaba) hourly = '<div class="hkaba">' + ui('clock') + '<div><b>Bu gün için saatlik veri yok.</b><br>' + (srcName(hr.src) || 'Kaynak uygulama') + ' bu günün adımlarını Health Connect\'e ' + (hr.n <= 1 ? 'tek parça' : hr.n + ' büyük parça') + ' halinde göndermiş (ortalama ' + fmtMin(hr.ort) + '). Bu yüzden hangi saatte yürüdüğün çıkarılamıyor.</div></div>';
-  else if (!hr.v.some(v => v > 0)) hourly = '<div class="sm mu">Bu gün için adım kaydı yok.</div>';
-  else {
+  const hr0 = HOURLY[d], loc = localHourly(d), locVar = loc.telVar || loc.saatVar;
+  if (A && A.saglikSaatlik && S.health.linked && (!hr0 || (d === t && Date.now() - hr0.ts > 120000))) A.saglikSaatlik(d);
+  const hcIyi = hr0 && !hr0.err && !hr0.kaba && (hr0.v || []).some(x => x);
+  let hr = null, hourly = '';
+  if (hcIyi) hr = hr0;                                   // Health Connect gerçek saatlik veri
+  else if (locVar) hr = { v: loc.v, yerel: true };       // Sportist'in kendi ölçümü
+  else if (!A) hourly = '<div class="sm mu">Saatlik dağılım yalnızca telefonda görünür.</div>';
+  else if (S.health.linked && !hr0) hourly = '<div class="hload">Saatlik dağılım yükleniyor…</div>';
+  else if (hr0 && hr0.kaba) hourly = '<div class="hkaba">' + ui('clock') + '<div><b>Bu gün için saatlik veri yok.</b><br>' + (srcName(hr0.src) || 'Kaynak uygulama') + ' adımları tek parça halinde gönderiyor. Sportist\'in kendi sayacı açıksa saat saat dağılım kaydedilir.</div></div>' + yerelOner(true);
+  else hourly = '<div class="sm mu">Bu gün için saatlik adım kaydı yok.</div>' + yerelOner(true);
+  if (hr) {
     const a = hr.v, m = Math.max(...a, 1), W = 340, Hh = 120, bw = W / 24;
     let svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + (Hh + 18) + '">';
     a.forEach((v, i) => { const h = (Hh - 14) * v / m; svg += '<rect x="' + (i * bw + 1.5) + '" y="' + (v ? Hh - h : Hh - 2) + '" width="' + (bw - 3) + '" height="' + (v ? h : 2) + '" rx="3" fill="' + (v ? (v === m ? '#C15F3C' : '#EDB89E') : 'var(--bd)') + '"/>'; if (i % 6 === 0) svg += '<text x="' + (i * bw + 1) + '" y="' + (Hh + 14) + '">' + pad(i) + ':00</text>'; });
     svg += '</svg>';
     const pk = a.indexOf(m), act = a.filter(v => v >= 250).length;
-    hourly = svg + (hr.src ? '<div class="sm mu" style="margin-top:4px">Kaynak: ' + srcName(hr.src) + ' · ' + hr.n + ' kayıt</div>' : '') + '<div class="hfacts"><span>' + ui('bolt') + 'En hareketli: <b>' + pad(pk) + ':00–' + pad((pk + 1) % 24) + ':00</b> (' + num(m, 0) + ')</span><span>' + ui('clock') + '<b>' + act + ' saat</b> aktif (250+ adım)</span></div>';
+    const kaynak = hr.yerel ? 'Sportist ölçümü · ' + [loc.telVar ? 'telefon' : '', loc.saatVar ? 'saat' : ''].filter(Boolean).join(' + ') + (!H.yerel && H.adim ? ' (günlük toplam Health Connect\'ten)' : '') : (hr.src ? srcName(hr.src) + ' · ' + hr.n + ' kayıt' : '');
+    hourly = svg + (kaynak ? '<div class="sm mu" style="margin-top:4px">Kaynak: ' + kaynak + '</div>' : '') + '<div class="hfacts"><span>' + ui('bolt') + 'En hareketli: <b>' + pad(pk) + ':00–' + pad((pk + 1) % 24) + ':00</b> (' + num(m, 0) + ')</span><span>' + ui('clock') + '<b>' + act + ' saat</b> aktif (250+ adım)</span></div>';
   }
   const prev = hd(addD(d, -1)).adim, avg30 = avgOf(30, 'adim'), dif = prev != null ? st - prev : null;
   const cell = (ic, v, l) => '<div class="hm"><span class="tic">' + ui(ic) + '</span><b>' + v + '</b><span>' + l + '</span></div>';
@@ -415,6 +433,19 @@ function stepSheet(d) {
   const on = $('#dstrip .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 const srcName = p => ({ 'com.sec.android.app.shealth': 'Samsung Health', 'com.google.android.apps.fitness': 'Google Fit', 'com.google.android.apps.healthdata': 'Health Connect', 'android': 'Telefon' })[p] || p;
+function yerelOner(kisa) {
+  if (!A || !A.telefonAdim) return '';
+  const tel = LOCAL.sensor ? (LOCAL.telAcik ? '' : '<button class="btn ghost" data-a="telToggle">' + ui('pin') + 'Telefon adım sayacını aç</button>') : '';
+  const saat = LOCAL.saatT ? '' : '<div class="sm mu" style="margin-top:8px">Galaxy Watch / Wear OS saatine <b>Sportist saat uygulamasını</b> kurarsan saatin adımları da saat saat gelir.</div>';
+  if (!tel && !saat) return '';
+  return '<div style="margin-top:' + (kisa ? 12 : 0) + 'px">' + tel + saat + '</div>';
+}
+window.yerelYenile = f => {
+  loadLocal();
+  if (f == 1) toast(ui('pin') + 'Telefon adım sayacı açıldı; saat saat kayıt başladı', 3500);
+  if (f == -1) toast('Adım sayacı için izin verilmedi', 3000);
+  if (sheetOpen() && $('#dstrip') && U.stepSel) stepSheet(U.stepSel); else if (!sheetOpen()) render();
+};
 window.saatlikAdim = o => {
   if (!o || !o.tarih) return;
   HOURLY[o.tarih] = o.hata ? { err: 1, ts: Date.now() } : { v: (o.saatler || []).map(Number), kaba: !!o.kaba, src: o.kaynak || '', n: o.kayit || 0, ort: o.ortDk || 0, ts: Date.now() };
@@ -648,6 +679,8 @@ function vProf() {
     (A ? row('bell', 'Günlük hatırlatma', '<div style="display:flex;gap:10px;align-items:center"><input type="time" data-p="remTime" value="' + pad(rem.h) + ':' + pad(rem.m) + '" style="max-width:110px"><button class="sw ' + (rem.on ? 'on' : '') + '" data-a="remToggle"></button></div>') +
       '<div class="sm mu" style="margin:-4px 0 6px 44px">O gün antrenman kaydettiysen bildirim gelmez.</div>' : '') +
     (A && A.saglikDurum ? row('heart', 'Sağlık verileri', '<div class="btnrow" style="flex-wrap:nowrap"><button class="btn ghost" style="padding:8px 12px" data-a="hcSettings">' + ui('edit') + '</button><button class="btn ghost" data-a="hcLink">' + (S.health.linked ? 'Yenile' : 'Bağla') + '</button></div>') : '') +
+    (A && A.telefonAdim && LOCAL.sensor ? row('pin', 'Telefon adım sayacı', '<button class="sw ' + (LOCAL.telAcik ? 'on' : '') + '" data-a="telToggle"></button>') : '') +
+    (A && A.yerelAdim ? row('clock', 'Saat uygulaması', '<span class="sm mu">' + (LOCAL.saatT ? 'son veri ' + agoTxt(LOCAL.saatT) : 'bağlı değil') + '</span>') : '') +
     row('pin', 'Günlük adım hedefi', '<div class="stepper"><button data-a="sg" data-v="-500">−</button><b>' + num(P.stepGoal, 0) + '</b><button data-a="sg" data-v="500">+</button></div>') +
     row('save', 'Yedekle', '<button class="btn ghost" data-a="export">Dışa aktar</button>') +
     row('open', 'Geri yükle', '<button class="btn ghost" data-a="import">İçe aktar</button>') +
@@ -882,6 +915,7 @@ const ACT = {
   steps: v => stepSheet(v || today()),
   hcLink: () => { if (!A || !A.saglikDurum) return; const st = A.saglikDurum(); if (st === 'yok') { toast(ui('heart') + 'Bu cihazda Health Connect bulunamadı'); return; } if (S.health.linked) { toast(ui('reset') + 'Sağlık verileri yenileniyor…'); A.saglikOku(35); } else A.saglikBagla(); },
   hcSettings: () => { if (A && A.saglikAyarlar) A.saglikAyarlar(); },
+  telToggle: () => { if (A && A.telefonAdim) A.telefonAdim(!LOCAL.telAcik); },
   sg: v => { S.profile.stepGoal = Math.min(30000, Math.max(2000, S.profile.stepGoal + +v)); save(); render(); },
 };
 document.addEventListener('click', e => {
@@ -915,11 +949,12 @@ window.appBack = () => {
   return false;
 };
 let lastDay = today();
-window.uygulamaDondu = () => { if (A && A.saglikOku && S.health.linked && Date.now() - S.health.last > 180000) A.saglikOku(14); if (today() !== lastDay) { lastDay = today(); U.sel = today(); U.calM = today().slice(0, 7); } if (!sheetOpen()) render(); };
+window.uygulamaDondu = () => { loadLocal(); if (A && A.saglikOku && S.health.linked && Date.now() - S.health.last > 180000) A.saglikOku(14); if (today() !== lastDay) { lastDay = today(); U.sel = today(); U.calM = today().slice(0, 7); } if (!sheetOpen()) render(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) window.uygulamaDondu(); });
 
 /* ---------- Başlat ---------- */
 applyTheme();
+loadLocal();
 render();
 if (TM) tick();
 if (!S.profile.name) onboarding();
