@@ -32,10 +32,19 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> dosyaCb;
     private static final int DOSYA_SEC = 11;
+    private Saglik saglik;
+    private boolean gizlilikGoster = false;
+
+    public void js(String kod) {
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(kod, null); });
+    }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        saglik = new Saglik(this);
+        gizlilikGoster = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE".equals(getIntent().getAction())
+                || "android.intent.action.VIEW_PERMISSION_USAGE".equals(getIntent().getAction());
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor(gece() ? "#1F1E1D" : "#FAF9F5"));
         setContentView(web);
@@ -56,6 +65,11 @@ public class MainActivity extends Activity {
                 if ("file".equals(u.getScheme())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
                 return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (gizlilikGoster) { gizlilikGoster = false; v.evaluateJavascript("window.gizlilik && window.gizlilik()", null); }
             }
         });
 
@@ -88,6 +102,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
+        if (req == Saglik.IZIN_ISTEK) { saglik.izinSonuc(res, data); return; }
         if (req == DOSYA_SEC && dosyaCb != null) {
             Uri[] r = null;
             if (res == RESULT_OK && data != null && data.getData() != null) r = new Uri[]{data.getData()};
@@ -124,7 +139,25 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("window.uygulamaDondu && window.uygulamaDondu()", null);
     }
 
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if ("androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE".equals(i.getAction())) js("window.gizlilik && window.gizlilik()");
+    }
+
     class Kopru {
+        @JavascriptInterface
+        public String saglikDurum() { try { return saglik.durum(); } catch (Throwable t) { return "yok"; } }
+
+        @JavascriptInterface
+        public void saglikBagla() { runOnUiThread(() -> saglik.izinIste()); }
+
+        @JavascriptInterface
+        public void saglikOku(int gun) { runOnUiThread(() -> saglik.oku(gun)); }
+
+        @JavascriptInterface
+        public void saglikAyarlar() { runOnUiThread(() -> saglik.ayarlariAc()); }
+
         @JavascriptInterface
         public boolean isNight() { return gece(); }
 
