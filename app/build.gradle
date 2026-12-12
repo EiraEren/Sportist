@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+def runNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace 'com.eiraeren.sportist'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.eiraeren.sportist'
+        minSdk 26
+        targetSdk 34
+        versionCode runNo
+        versionName "1.0." + runNo
+    }
+    // Sabit imza: her derleme aynı anahtarla imzalanır, güncelleme eskisinin üstüne kurulur, veriler silinmez.
+    signingConfigs {
+        sabit {
+            storeFile file('sabit-imza.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.sabit }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.sabit
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

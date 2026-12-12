@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#D97757">
+<title>Sportist</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside class="side">
+    <div class="logo"><img src="icon.svg" alt=""><span class="serif">Sportist</span></div>
+    <nav id="sidenav"></nav>
+    <button class="btn primary wide" data-a="add">＋ Antrenman ekle</button>
+    <button class="btn ghost wide" data-a="timer">⏱ Zamanlayıcı</button>
+  </aside>
+  <main id="view"></main>
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+<div id="sheet" class="sheet-wrap"><div class="sheet-bg" data-a="closeSheet"></div><div class="sheet"><div class="grab"></div><div id="sheetBody"></div></div></div>
+<div id="timer" class="timer"></div>
+<div id="toast" class="toast"></div>
+<div id="confetti"></div>
+<script src="app.js"></script>
+</body>
+</html>
