@@ -432,3 +432,6 @@ svg.ui{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .hfacts b{color:var(--tx)}
 .hmini.six{margin:0 0 14px}
 .sb{cursor:pointer}
+.hkaba{display:flex;gap:10px;font-size:13.5px;line-height:1.5;color:var(--mu);padding:4px 0}
+.hkaba svg{width:20px;height:20px;color:var(--ac);flex-shrink:0;margin-top:2px}
+.hkaba b{color:var(--tx)}

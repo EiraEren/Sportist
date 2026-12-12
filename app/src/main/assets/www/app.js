@@ -384,13 +384,15 @@ function stepSheet(d) {
   if (!A || !A.saglikSaatlik) hourly = '<div class="sm mu">Saatlik dağılım yalnızca telefonda görünür.</div>';
   else if (!hr) hourly = '<div class="hload">Saatlik dağılım yükleniyor…</div>';
   else if (hr.err) hourly = '<div class="sm mu">Saatlik veri okunamadı.</div>';
+  else if (hr.kaba) hourly = '<div class="hkaba">' + ui('clock') + '<div><b>Bu gün için saatlik veri yok.</b><br>' + (srcName(hr.src) || 'Kaynak uygulama') + ' bu günün adımlarını Health Connect\'e ' + (hr.n <= 1 ? 'tek parça' : hr.n + ' büyük parça') + ' halinde göndermiş (ortalama ' + fmtMin(hr.ort) + '). Bu yüzden hangi saatte yürüdüğün çıkarılamıyor.</div></div>';
+  else if (!hr.v.some(v => v > 0)) hourly = '<div class="sm mu">Bu gün için adım kaydı yok.</div>';
   else {
     const a = hr.v, m = Math.max(...a, 1), W = 340, Hh = 120, bw = W / 24;
     let svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + (Hh + 18) + '">';
     a.forEach((v, i) => { const h = (Hh - 14) * v / m; svg += '<rect x="' + (i * bw + 1.5) + '" y="' + (v ? Hh - h : Hh - 2) + '" width="' + (bw - 3) + '" height="' + (v ? h : 2) + '" rx="3" fill="' + (v ? (v === m ? '#C15F3C' : '#EDB89E') : 'var(--bd)') + '"/>'; if (i % 6 === 0) svg += '<text x="' + (i * bw + 1) + '" y="' + (Hh + 14) + '">' + pad(i) + ':00</text>'; });
     svg += '</svg>';
     const pk = a.indexOf(m), act = a.filter(v => v >= 250).length;
-    hourly = svg + '<div class="hfacts"><span>' + ui('bolt') + 'En hareketli: <b>' + pad(pk) + ':00–' + pad((pk + 1) % 24) + ':00</b> (' + num(m, 0) + ')</span><span>' + ui('clock') + '<b>' + act + ' saat</b> aktif (250+ adım)</span></div>';
+    hourly = svg + (hr.src ? '<div class="sm mu" style="margin-top:4px">Kaynak: ' + srcName(hr.src) + ' · ' + hr.n + ' kayıt</div>' : '') + '<div class="hfacts"><span>' + ui('bolt') + 'En hareketli: <b>' + pad(pk) + ':00–' + pad((pk + 1) % 24) + ':00</b> (' + num(m, 0) + ')</span><span>' + ui('clock') + '<b>' + act + ' saat</b> aktif (250+ adım)</span></div>';
   }
   const prev = hd(addD(d, -1)).adim, avg30 = avgOf(30, 'adim'), dif = prev != null ? st - prev : null;
   const cell = (ic, v, l) => '<div class="hm"><span class="tic">' + ui(ic) + '</span><b>' + v + '</b><span>' + l + '</span></div>';
@@ -412,9 +414,10 @@ function stepSheet(d) {
   if (keep !== null) $('.sheet').scrollTop = keep; else $('.sheet').scrollTop = 0;
   const on = $('#dstrip .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
+const srcName = p => ({ 'com.sec.android.app.shealth': 'Samsung Health', 'com.google.android.apps.fitness': 'Google Fit', 'com.google.android.apps.healthdata': 'Health Connect', 'android': 'Telefon' })[p] || p;
 window.saatlikAdim = o => {
   if (!o || !o.tarih) return;
-  HOURLY[o.tarih] = o.hata ? { err: 1, ts: Date.now() } : { v: (o.saatler || []).map(Number), ts: Date.now() };
+  HOURLY[o.tarih] = o.hata ? { err: 1, ts: Date.now() } : { v: (o.saatler || []).map(Number), kaba: !!o.kaba, src: o.kaynak || '', n: o.kayit || 0, ort: o.ortDk || 0, ts: Date.now() };
   if (sheetOpen() && $('#dstrip') && U.stepSel === o.tarih) stepSheet(o.tarih);
 };
 

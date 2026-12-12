@@ -15,7 +15,6 @@ import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
-import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -190,7 +189,7 @@ class Saglik(private val act: MainActivity) {
         }
     }
 
-    /** Seçilen günün saat saat adımları (24 değer). */
+    /** Seçilen günün saat saat adımları. Ham kayıtlardan hesaplanır; kaynak kaba (uzun aralıklı) ise "kaba" işaretlenir. */
     fun saatlik(tarih: String) {
         scope.launch {
             val o = JSONObject().put("tarih", tarih)
@@ -200,15 +199,54 @@ class Saglik(private val act: MainActivity) {
                 val d = LocalDate.parse(tarih)
                 val bas = d.atStartOfDay(zone).toInstant()
                 val son = d.plusDays(1).atStartOfDay(zone).toInstant()
-                val r = client.aggregateGroupByDuration(
-                    AggregateGroupByDurationRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(bas, son), java.time.Duration.ofHours(1))
-                )
-                val arr = LongArray(24)
-                for (x in r) {
-                    val h = x.startTime.atZone(zone).hour
-                    arr[h] += x.result[StepsRecord.COUNT_TOTAL] ?: 0L
+
+                // Health Connect'in tekilleştirdiği günlük toplam (referans)
+                val toplam = try {
+                    client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(bas, son)))[StepsRecord.COUNT_TOTAL] ?: 0L
+                } catch (e: Exception) { 0L }
+
+                // Ham kayıtlar, kaynağa göre
+                val kayitlar = mutableListOf<StepsRecord>()
+                var token: String? = null
+                do {
+                    val r = client.readRecords(ReadRecordsRequest(StepsRecord::class, TimeRangeFilter.between(bas, son), pageSize = 5000, pageToken = token))
+                    kayitlar.addAll(r.records)
+                    token = r.pageToken
+                } while (token != null)
+
+                class Kaynak { val saat = DoubleArray(24); var sayi = 0; var top = 0L; val sureler = mutableListOf<Long>() }
+                val kaynaklar = HashMap<String, Kaynak>()
+                for (r in kayitlar) {
+                    val k = kaynaklar.getOrPut(r.metadata.dataOrigin.packageName) { Kaynak() }
+                    k.sayi++; k.top += r.count
+                    val sure = java.time.Duration.between(r.startTime, r.endTime)
+                    k.sureler.add(sure.toMinutes())
+                    val tum = maxOf(1L, sure.seconds).toDouble()
+                    var cur = if (r.startTime.isBefore(bas)) bas else r.startTime
+                    val bit = if (r.endTime.isAfter(son)) son else r.endTime
+                    if (!cur.isBefore(bit)) { k.saat[cur.atZone(zone).hour.coerceIn(0, 23)] += r.count.toDouble(); continue }
+                    while (cur.isBefore(bit)) {
+                        val z = cur.atZone(zone)
+                        val saatSonu = z.truncatedTo(java.time.temporal.ChronoUnit.HOURS).plusHours(1).toInstant()
+                        val parcaSonu = if (saatSonu.isBefore(bit)) saatSonu else bit
+                        k.saat[z.hour] += r.count * (java.time.Duration.between(cur, parcaSonu).seconds / tum)
+                        cur = parcaSonu
+                    }
                 }
-                o.put("saatler", JSONArray(arr.toList()))
+                // Toplamı Health Connect toplamına en yakın kaynağı seç (çift saymayı önler)
+                val sec = kaynaklar.entries.minByOrNull { Math.abs(it.value.top - toplam) }
+                if (sec == null) {
+                    o.put("saatler", JSONArray(List(24) { 0 }))
+                } else {
+                    val k = sec.value
+                    val ort = k.sureler.sorted().let { it[it.size / 2] }
+                    o.put("saatler", JSONArray(k.saat.map { Math.round(it) }))
+                    o.put("kaynak", sec.key)
+                    o.put("kayit", k.sayi)
+                    o.put("ortDk", ort)
+                    o.put("kaba", ort > 90)
+                }
+                o.put("toplam", toplam)
             } catch (e: Exception) {
                 o.put("hata", e.javaClass.simpleName)
             }
