@@ -136,7 +136,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (AdimSayar.INSTANCE.etkin(this)) AdimSayar.INSTANCE.oku(this, () -> { js("window.yerelYenile&&window.yerelYenile()"); return kotlin.Unit.INSTANCE; });
         if (web != null) web.evaluateJavascript("window.uygulamaDondu && window.uygulamaDondu()", null);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == 31) {
+            boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+            if (ok) AdimSayar.INSTANCE.baslat(this);
+            js("window.yerelYenile&&window.yerelYenile(" + (ok ? "1" : "-1") + ")");
+        }
     }
 
     @Override
@@ -157,6 +168,35 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void saglikSaatlik(String tarih) { runOnUiThread(() -> saglik.saatlik(tarih)); }
+
+        @JavascriptInterface
+        public String yerelAdim() {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject();
+                android.content.SharedPreferences t = AdimSayar.INSTANCE.prefs(MainActivity.this);
+                android.content.SharedPreferences w = getSharedPreferences("adim_saat", MODE_PRIVATE);
+                o.put("tel", new org.json.JSONObject(t.getString("veri", "{}")));
+                o.put("telAcik", AdimSayar.INSTANCE.etkin(MainActivity.this));
+                o.put("telT", t.getLong("t", 0));
+                o.put("sensor", AdimSayar.INSTANCE.sensorVar(MainActivity.this));
+                o.put("saat", new org.json.JSONObject(w.getString("veri", "{}")));
+                o.put("saatT", w.getLong("t", 0));
+                return o.toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public void telefonAdim(boolean ac) {
+            runOnUiThread(() -> {
+                if (!ac) { AdimSayar.INSTANCE.durdur(MainActivity.this); js("window.yerelYenile&&window.yerelYenile()"); return; }
+                if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, 31);
+                } else {
+                    AdimSayar.INSTANCE.baslat(MainActivity.this);
+                    js("window.yerelYenile&&window.yerelYenile(1)");
+                }
+            });
+        }
 
         @JavascriptInterface
         public void saglikAyarlar() { runOnUiThread(() -> saglik.ayarlariAc()); }
