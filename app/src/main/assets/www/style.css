@@ -403,3 +403,32 @@ svg.ui{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .hm.warn .tic{background:#F7DCD5;color:#B3402A}
 [data-theme=dark] .hm .tic{color:#F0A486}
 .lnk{color:var(--ac);font-weight:600;cursor:pointer}
+/* ===== adım detayı ===== */
+.steps{cursor:pointer}
+.dstrip{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 10px;margin:0 -4px 8px;scrollbar-width:none}
+.dstrip::-webkit-scrollbar{display:none}
+.dchip{flex-shrink:0;width:52px;border-radius:16px;border:1.5px solid var(--bd);background:var(--bg);padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.dchip span{font-size:10.5px;color:var(--mu);font-weight:600}
+.dchip b{font-size:16px}
+.dchip i{width:8px;height:26px;border-radius:5px;background:var(--bd);display:flex;align-items:flex-end;overflow:hidden;margin-top:3px}
+.dchip i em{display:block;width:100%;background:#EDB89E;border-radius:5px}
+.dchip.ok i em{background:#8DB07E}
+.dchip.on{border-color:var(--ac);background:var(--acs)}
+.dchip.on span{color:var(--ac2)}
+.sbig{display:flex;gap:16px;align-items:center;margin:4px 0 16px}
+.ringbox.big{width:130px;height:130px}
+.ringbox.big .c{padding:24px}
+.ringbox.big svg{transform:none}
+.snum{font-size:34px;font-weight:800;letter-spacing:-.5px;line-height:1.1;margin:2px 0 8px}
+.snum span{font-size:15px;font-weight:600;color:var(--mu)}
+.sbadges{display:flex;flex-wrap:wrap;gap:6px}
+.gtag.ok{background:#DDEBD6;color:#4E7444}
+.card.flat{box-shadow:none;background:var(--bg);margin-top:4px}
+.card.flat .wo{border-color:var(--bd)}
+.hload{padding:30px 0;text-align:center;color:var(--mu);font-size:14px}
+.hfacts{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;font-size:13px;color:var(--mu)}
+.hfacts span{display:inline-flex;align-items:center;gap:5px}
+.hfacts svg{width:15px;height:15px;color:var(--ac)}
+.hfacts b{color:var(--tx)}
+.hmini.six{margin:0 0 14px}
+.sb{cursor:pointer}

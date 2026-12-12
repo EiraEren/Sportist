@@ -308,15 +308,15 @@ function healthCard() {
   const H = hd(t), st = H.adim || 0, g = P.stepGoal, pct = Math.min(1, st / g), R = 42, C = 2 * Math.PI * R;
   let bars = '', mx = g;
   const ds = []; for (let i = 6; i >= 0; i--) { const d = addD(t, -i); ds.push(d); mx = Math.max(mx, hd(d).adim || 0); }
-  bars = ds.map(d => { const v = hd(d).adim || 0; return '<div class="sb"><i class="' + (v >= g ? 'ok' : '') + (d === t ? ' tod' : '') + '" style="height:' + Math.max(4, v / mx * 100) + '%"></i><span>' + GUN[dow(d)].charAt(0) + '</span></div>'; }).join('');
+  bars = ds.map(d => { const v = hd(d).adim || 0; return '<div class="sb" data-a="steps" data-v="' + d + '"><i class="' + (v >= g ? 'ok' : '') + (d === t ? ' tod' : '') + '" style="height:' + Math.max(4, v / mx * 100) + '%"></i><span>' + GUN[dow(d)].charAt(0) + '</span></div>'; }).join('');
   const lastSleep = H.uyku, rhr = H.dinlenik || avgOf(3, 'dinlenik'), hr = H.nabiz;
   const mini = (ic, v, l, c) => '<div class="hm ' + (c || '') + '"><span class="tic">' + ui(ic) + '</span><b>' + v + '</b><span>' + l + '</span></div>';
   return '<div class="card"><h3>Sağlık <span class="mu">' + (S.health.last ? agoTxt(S.health.last) : '') + (A ? ' · <a data-a="hcLink" class="lnk">yenile</a>' : '') + '</span></h3>' +
-    '<div class="steps"><div class="ringbox sm"><svg width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--acs)" stroke-width="10"/>' +
+    '<div class="steps" data-a="steps" data-v="' + t + '"><div class="ringbox sm"><svg width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--acs)" stroke-width="10"/>' +
     '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="' + (pct >= 1 ? '#6E9A62' : 'url(#gr2)') + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - pct) + '"/>' +
     '<defs><linearGradient id="gr2"><stop offset="0" stop-color="#E89A7A"/><stop offset="1" stop-color="#C15F3C"/></linearGradient></defs></svg>' +
     '<div class="c"><b>' + num(st, 0) + '</b><span class="sm mu">/ ' + num(g, 0) + '</span></div></div>' +
-    '<div class="stepinfo"><div class="lbl2">Bugünkü adım</div><div class="sbars">' + bars + '</div>' +
+    '<div class="stepinfo"><div class="lbl2">Bugünkü adım <span class="lnk">detay ›</span></div><div class="sbars">' + bars + '</div>' +
     '<div class="sm mu">' + (H.km ? num(H.km) + ' km · ' : '') + (H.kcal ? num(H.kcal, 0) + ' aktif kcal' : '') + '</div></div></div>' +
     '<div class="hmini">' + mini('heart', rhr ? Math.round(rhr) : '–', 'dinlenik nabız') + mini('bolt', hr || '–', 'ort. nabız') + mini('moon', lastSleep ? fmtSleep(lastSleep) : '–', 'dün gece', lastSleep && lastSleep < 360 ? 'warn' : '') + '</div></div>';
 }
@@ -332,7 +332,7 @@ function stepsStats(from, t, r) {
   }
   const n = r === 84 ? 84 : r, aS = avgOf(n, 'adim'), aU = avgOf(n, 'uyku'), aR = avgOf(n, 'dinlenik');
   const box = (ic, v, l) => '<div class="hm"><span class="tic">' + ui(ic) + '</span><b>' + v + '</b><span>' + l + '</span></div>';
-  return '<div class="card"><h3>Adımlar <span class="mu">' + (r === 84 ? 'haftalık ort.' : 'günlük') + '</span></h3>' + barChart(vals.map(v => Math.round(v / 100) / 10), labels, hi).replace('<svg', '<svg data-k="1"') +
+  return '<div class="card"><h3>Adımlar <button class="chip ac" data-a="steps">' + ui('chart') + 'Detay</button></h3>' + barChart(vals.map(v => Math.round(v / 100) / 10), labels, hi).replace('<svg', '<svg data-k="1"') +
     '<div class="sm mu" style="text-align:right;margin-top:-4px">bin adım</div>' +
     '<div class="hmini" style="margin-top:12px">' + box('pin', aS ? num(aS, 0) : '–', 'ort. adım') + box('moon', aU ? fmtSleep(aU) : '–', 'ort. uyku') + box('heart', aR ? Math.round(aR) : '–', 'ort. dinlenik') + '</div></div>';
 }
@@ -368,6 +368,55 @@ window.saglikVerisi = d => {
   if (yeni) toast(ui('heart') + 'Saatten <b>' + yeni + '</b> antrenman aktarıldı', 3500);
 };
 window.gizlilik = () => openSheet(shTitle('Sağlık verileri') + '<p style="line-height:1.55">Sportist, Health Connect\'ten <b>adım, mesafe, aktif kalori, nabız, dinlenik nabız, uyku, antrenman ve kilo</b> verilerini yalnızca <b>okur</b>.</p><p style="line-height:1.55" class="mu">Veriler sadece bu telefonda, uygulamanın içinde saklanır; hiçbir sunucuya gönderilmez. Bunları önerilerini kişiselleştirmek ve grafiklerini çizmek için kullanır. İzinleri istediğin zaman Health Connect ayarlarından kaldırabilirsin.</p>');
+
+/* ---------- Adım detayı ---------- */
+const HOURLY = {};
+function stepSheet(d) {
+  U.stepSel = d = d || U.stepSel || today();
+  const t = today(), P = S.profile, g = P.stepGoal, H = hd(d), st = H.adim || 0, pct = Math.round(st / g * 100);
+  // gün şeridi (son 30 gün)
+  let mx = g; const days = []; for (let i = 29; i >= 0; i--) { const x = addD(t, -i); days.push(x); mx = Math.max(mx, hd(x).adim || 0); }
+  const strip = days.map(x => { const v = hd(x).adim || 0, dd = pd(x); return '<button class="dchip' + (x === d ? ' on' : '') + (v >= g ? ' ok' : '') + '" data-a="steps" data-v="' + x + '"><span>' + (x === t ? 'Bugün' : x === addD(t, -1) ? 'Dün' : GUN[dow(x)]) + '</span><b>' + dd.getDate() + '</b><i><em style="height:' + Math.max(6, v / mx * 100) + '%"></em></i></button>'; }).join('');
+  // saatlik
+  const hr = HOURLY[d];
+  if (A && A.saglikSaatlik && (!hr || (d === t && Date.now() - hr.ts > 120000))) A.saglikSaatlik(d);
+  let hourly;
+  if (!A || !A.saglikSaatlik) hourly = '<div class="sm mu">Saatlik dağılım yalnızca telefonda görünür.</div>';
+  else if (!hr) hourly = '<div class="hload">Saatlik dağılım yükleniyor…</div>';
+  else if (hr.err) hourly = '<div class="sm mu">Saatlik veri okunamadı.</div>';
+  else {
+    const a = hr.v, m = Math.max(...a, 1), W = 340, Hh = 120, bw = W / 24;
+    let svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + (Hh + 18) + '">';
+    a.forEach((v, i) => { const h = (Hh - 14) * v / m; svg += '<rect x="' + (i * bw + 1.5) + '" y="' + (v ? Hh - h : Hh - 2) + '" width="' + (bw - 3) + '" height="' + (v ? h : 2) + '" rx="3" fill="' + (v ? (v === m ? '#C15F3C' : '#EDB89E') : 'var(--bd)') + '"/>'; if (i % 6 === 0) svg += '<text x="' + (i * bw + 1) + '" y="' + (Hh + 14) + '">' + pad(i) + ':00</text>'; });
+    svg += '</svg>';
+    const pk = a.indexOf(m), act = a.filter(v => v >= 250).length;
+    hourly = svg + '<div class="hfacts"><span>' + ui('bolt') + 'En hareketli: <b>' + pad(pk) + ':00–' + pad((pk + 1) % 24) + ':00</b> (' + num(m, 0) + ')</span><span>' + ui('clock') + '<b>' + act + ' saat</b> aktif (250+ adım)</span></div>';
+  }
+  const prev = hd(addD(d, -1)).adim, avg30 = avgOf(30, 'adim'), dif = prev != null ? st - prev : null;
+  const cell = (ic, v, l) => '<div class="hm"><span class="tic">' + ui(ic) + '</span><b>' + v + '</b><span>' + l + '</span></div>';
+  const ws = (byDate()[d] || []).slice().sort((a, b) => (a.time < b.time ? -1 : 1));
+  const R = 54, C = 2 * Math.PI * R, pc = Math.min(1, st / g);
+  const html = shTitle('Adımlar') +
+    '<div class="dstrip" id="dstrip">' + strip + '</div>' +
+    '<div class="sbig"><div class="ringbox big"><svg width="130" height="130" viewBox="0 0 130 130"><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="var(--acs)" stroke-width="12"/><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="' + (pc >= 1 ? '#6E9A62' : '#D97757') + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - pc) + '" transform="rotate(-90 65 65)"/></svg><div class="c">' + ill('yuruyus') + '</div></div>' +
+    '<div><div class="sm mu">' + (d === t ? 'Bugün' : d === addD(t, -1) ? 'Dün' : '') + ' ' + fmtDay(d) + '</div><div class="snum">' + num(st, 0) + '<span> adım</span></div>' +
+    '<div class="sbadges"><span class="gtag' + (pct >= 100 ? ' ok' : '') + '">' + ui(pct >= 100 ? 'check' : 'target') + 'hedefin %' + pct + '</span>' +
+    (dif != null && d !== days[0] ? '<span class="gtag">' + ui(dif >= 0 ? 'right' : 'down') + (dif >= 0 ? '+' : '') + num(dif, 0) + ' önceki güne göre</span>' : '') + '</div>' +
+    '<div class="sm mu" style="margin-top:6px">30 günlük ortalama ' + num(avg30, 0) + ' adım</div></div></div>' +
+    '<div class="card flat"><h3>Saat saat</h3>' + hourly + '</div>' +
+    '<div class="hmini six">' + cell('pin', H.km ? num(H.km) + ' km' : '–', 'mesafe') + cell('flame', H.kcal ? num(H.kcal, 0) : '–', 'aktif kcal') + cell('moon', H.uyku ? fmtSleep(H.uyku) : '–', 'o gece uyku') +
+    cell('heart', H.dinlenik || '–', 'dinlenik nabız') + cell('bolt', H.nabiz || '–', 'ort. nabız') + cell('spark', H.nabizMax || '–', 'en yüksek nabız') + '</div>' +
+    '<div class="card flat"><h3>O günkü antrenmanlar</h3>' + (ws.length ? ws.map(woRow).join('') : '<div class="sm mu">Bu gün antrenman kaydı yok.</div>') + '</div>';
+  const keep = sheetOpen() && $('#dstrip') ? $('.sheet').scrollTop : null;
+  $('#sheetBody').innerHTML = html; $('#sheet').classList.add('on');
+  if (keep !== null) $('.sheet').scrollTop = keep; else $('.sheet').scrollTop = 0;
+  const on = $('#dstrip .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+window.saatlikAdim = o => {
+  if (!o || !o.tarih) return;
+  HOURLY[o.tarih] = o.hata ? { err: 1, ts: Date.now() } : { v: (o.saatler || []).map(Number), ts: Date.now() };
+  if (sheetOpen() && $('#dstrip') && U.stepSel === o.tarih) stepSheet(o.tarih);
+};
 
 /* ---------- Tema ---------- */
 function applyTheme() {
@@ -407,7 +456,7 @@ function confetti() {
   }
 }
 function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classList.add('on'); $('.sheet').scrollTop = 0; }
-function closeSheet() { $('#sheet').classList.remove('on'); F = null; }
+function closeSheet() { $('#sheet').classList.remove('on'); F = null; if ($('#dstrip')) { U.stepSel = null; } }
 const sheetOpen = () => $('#sheet').classList.contains('on');
 const shTitle = t => '<div class="sh-title"><h2 class="serif">' + t + '</h2><button class="x" data-a="closeSheet">' + ui('x') + '</button></div>';
 function ask(title, msg, okTxt, danger) {
@@ -827,6 +876,7 @@ const ACT = {
     save(); closeSheet(); render(); toast(ui('spark') + 'Hazırsın ' + esc(P.name) + '!');
   },
   noop: () => {},
+  steps: v => stepSheet(v || today()),
   hcLink: () => { if (!A || !A.saglikDurum) return; const st = A.saglikDurum(); if (st === 'yok') { toast(ui('heart') + 'Bu cihazda Health Connect bulunamadı'); return; } if (S.health.linked) { toast(ui('reset') + 'Sağlık verileri yenileniyor…'); A.saglikOku(35); } else A.saglikBagla(); },
   hcSettings: () => { if (A && A.saglikAyarlar) A.saglikAyarlar(); },
   sg: v => { S.profile.stepGoal = Math.min(30000, Math.max(2000, S.profile.stepGoal + +v)); save(); render(); },

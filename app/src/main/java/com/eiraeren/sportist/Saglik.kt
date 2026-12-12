@@ -15,6 +15,7 @@ import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -186,6 +187,32 @@ class Saglik(private val act: MainActivity) {
                 o.put("hata", e.javaClass.simpleName + ": " + (e.message ?: ""))
             }
             gonder(o)
+        }
+    }
+
+    /** Seçilen günün saat saat adımları (24 değer). */
+    fun saatlik(tarih: String) {
+        scope.launch {
+            val o = JSONObject().put("tarih", tarih)
+            try {
+                val client = HealthConnectClient.getOrCreate(act)
+                val zone = ZoneId.systemDefault()
+                val d = LocalDate.parse(tarih)
+                val bas = d.atStartOfDay(zone).toInstant()
+                val son = d.plusDays(1).atStartOfDay(zone).toInstant()
+                val r = client.aggregateGroupByDuration(
+                    AggregateGroupByDurationRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(bas, son), java.time.Duration.ofHours(1))
+                )
+                val arr = LongArray(24)
+                for (x in r) {
+                    val h = x.startTime.atZone(zone).hour
+                    arr[h] += x.result[StepsRecord.COUNT_TOTAL] ?: 0L
+                }
+                o.put("saatler", JSONArray(arr.toList()))
+            } catch (e: Exception) {
+                o.put("hata", e.javaClass.simpleName)
+            }
+            act.js("window.saatlikAdim&&window.saatlikAdim(" + o.toString() + ")")
         }
     }
 

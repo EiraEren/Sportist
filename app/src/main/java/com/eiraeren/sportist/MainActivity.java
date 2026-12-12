@@ -156,6 +156,9 @@ public class MainActivity extends Activity {
         public void saglikOku(int gun) { runOnUiThread(() -> saglik.oku(gun)); }
 
         @JavascriptInterface
+        public void saglikSaatlik(String tarih) { runOnUiThread(() -> saglik.saatlik(tarih)); }
+
+        @JavascriptInterface
         public void saglikAyarlar() { runOnUiThread(() -> saglik.ayarlariAc()); }
 
         @JavascriptInterface
