@@ -75,7 +75,7 @@ const fmtDay = s => { const d = pd(s); return d.getDate() + ' ' + AY[d.getMonth(
 const relDay = s => { const k = diff(today(), s); return k === 0 ? 'Bugün' : k === 1 ? 'Dün' : k < 7 ? k + ' gün önce' : fmtDay(s); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sum = (a, f) => a.reduce((s, x) => s + (+f(x) || 0), 0);
-const fmtMin = m => m >= 60 ? Math.floor(m / 60) + 's ' + (m % 60 ? (m % 60) + 'dk' : '') : m + ' dk';
+const fmtMin = m => m >= 60 ? Math.floor(m / 60) + 's' + (m % 60 ? ' ' + (m % 60) + 'dk' : '') : m + ' dk';
 const num = (v, d = 1) => (+v).toLocaleString('tr-TR', { maximumFractionDigits: d });
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
