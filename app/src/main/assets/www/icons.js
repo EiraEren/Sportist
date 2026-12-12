@@ -80,6 +80,9 @@ const SPORT_ART = {
     '<path d="M7 40h50q-3 9-13 9H18Q9 49 7 40z" fill="' + P2.wood + '"/>' +
     _fig({ h: [22, 19], n: [25, 25], p: [30, 38], ae: [34, 33], ah: [39, 30], be: [32, 34], bh: [37, 31], ak: [38, 33], af: [45, 39], bk: [37, 35], bf: [43, 40] }) +
     '<path d="M2 52q5-3 10 0t10 0 10 0 10 0 10 0 10 0V62H2z" fill="' + P2.sky + '" opacity=".75"/>',
+  diger: () => _ground(55) +
+    '<path d="M50 12l1.6 4.4 4.4 1.6-4.4 1.6L50 24l-1.6-4.4-4.4-1.6 4.4-1.6z" fill="' + P2.gold + '"/><circle cx="14" cy="18" r="2" fill="' + P2.gold + '" opacity=".7"/>' +
+    _fig({ h: [32, 13], n: [32, 20], p: [32, 35], ae: [39, 15], ah: [43, 8], be: [25, 15], bh: [21, 8], ak: [35, 44], af: [37, 53], bk: [29, 44], bf: [27, 53] }),
 };
 function ill(type, cls) {
   const f = SPORT_ART[type] || SPORT_ART.yuruyus;

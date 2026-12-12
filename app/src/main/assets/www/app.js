@@ -24,6 +24,7 @@ const TYPES = {
   boks:      { ad: 'Boks',          ic: '🥊', met: 7.8, km: false, g: ['kol', 'omuz', 'kardiyo'] },
   dans:      { ad: 'Dans',          ic: '💃', met: 5.0, km: false, g: ['kardiyo'] },
   esneme:    { ad: 'Esneme',        ic: '🙆', met: 2.3, km: false, g: ['esneklik'] },
+  diger:     { ad: 'Diğer',         ic: '🏅', met: 5.0, km: false, g: ['kardiyo'] },
 };
 const GROUPS = { gogus: 'Göğüs', sirt: 'Sırt', bacak: 'Bacak', omuz: 'Omuz', kol: 'Kol', karin: 'Karın', kardiyo: 'Kardiyo', esneklik: 'Esneklik' };
 const KAS = ['gogus', 'sirt', 'bacak', 'omuz', 'kol', 'karin'];
@@ -82,14 +83,14 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 function def() {
   return {
     v: 1,
-    profile: { name: '', weight: 70, height: 175, age: 30, goal: 'genel', weeklyDays: 3, weeklyMin: 150, theme: 'auto', reminder: { on: false, h: 19, m: 0 } },
-    workouts: [], weights: [],
+    profile: { name: '', weight: 70, height: 175, age: 30, goal: 'genel', weeklyDays: 3, weeklyMin: 150, stepGoal: 8000, theme: 'auto', reminder: { on: false, h: 19, m: 0 } },
+    workouts: [], weights: [], health: { days: {}, last: 0, linked: false }, hcIgnore: [],
   };
 }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && Array.isArray(d.workouts)) { const b = def(); return Object.assign(b, d, { profile: Object.assign(b.profile, d.profile) }); }
+    if (d && Array.isArray(d.workouts)) { const b = def(); return Object.assign(b, d, { profile: Object.assign(b.profile, d.profile), health: Object.assign(b.health, d.health) }); }
   } catch (e) {}
   return def();
 }
@@ -202,7 +203,20 @@ function oneri() {
     }
   }
 
+  const H = hd(t), Hy = hd(addD(t, -1));
+  if (!plan.done && W.length && plan.rpe >= 5) {
+    const rhr = H.dinlenik, rAvg = avgOf(7, 'dinlenik', 1);
+    if (H.uyku && H.uyku < 360) plan = mk(P.goal === 'kas' ? 'esneme' : 'yuruyus', 25, 3, 'Az uyudun, hafif gün', 'Dün gece ' + fmtSleep(H.uyku) + ' uyudun. Yorgunken yoğun antrenman hem verimsiz hem riskli; bugün hafif hareket et, erken yat.');
+    else if (rhr && rAvg && rhr >= rAvg + 7) plan = mk('yoga', 25, 2, 'Vücudun dinlenmek istiyor', 'Dinlenik nabzın bugün ' + rhr + ' bpm; son günlerin ortalaması ' + Math.round(rAvg) + '. Bu yorgunluk ya da hastalık habercisi olabilir; bugün toparlanmaya ayır.');
+  }
   const tips = [];
+  if (H.adim != null && hasHealth()) {
+    const g = P.stepGoal, kal = g - H.adim;
+    if (kal <= 0) tips.push(['check', 'Bugün adım hedefin tamam: <b>' + num(H.adim, 0) + ' adım</b>.']);
+    else if (new Date().getHours() >= 14) tips.push(['pin', 'Bugün ' + num(H.adim, 0) + ' adım attın; hedefe <b>' + num(kal, 0) + '</b> kaldı, yaklaşık ' + Math.max(5, Math.round(kal / 100)) + ' dk yürüyüş.']);
+  }
+  const sAvg = avgOf(7, 'uyku');
+  if (sAvg && sAvg < 400) tips.push(['moon', 'Son 7 gece ortalama <b>' + fmtSleep(sAvg) + '</b> uyudun. 7 saatin altı toparlanmayı yavaşlatır.']);
   if (wk.days >= P.weeklyDays) tips.push(['trophy', 'Haftalık hedefin tamam! (' + wk.days + '/' + P.weeklyDays + ' gün, ' + wk.min + ' dk)']);
   else tips.push(['target', 'Haftalık hedefe <b>' + remS + ' gün</b> kaldı, haftanın bitmesine ' + wk.left + ' gün var.' + (remS > wk.left ? ' Bu hafta yetişmek zor; hedefini gözden geçirebilirsin.' : '')]);
   const st = streak();
@@ -254,6 +268,7 @@ function badges() {
     ['gece', 's', { i: 'moon' }, 'Gece Kuşu', '22:00 sonrası antrenman', W.some(w => w.time && w.time >= '22:00')],
     ['sinav', 'o', { t: '1K', s: 'ŞINAV' }, 'Şınav Ustası', 'Toplam 1000 şınav', sum(W.filter(w => w.type === 'sinav'), w => w.reps) >= 1000],
     ['mekik', 'g', { t: '1K', s: 'MEKİK' }, 'Çelik Karın', 'Toplam 1000 mekik', sum(W.filter(w => w.type === 'mekik'), w => w.reps) >= 1000],
+    ['adim10', 'g', { t: '10K', s: 'ADIM' }, 'Adımcı', 'Bir günde 10.000 adım', Object.values(S.health.days).some(d => d.adim >= 10000)],
     ['uzun', 'r', { i: 'clock' }, 'Uzun Soluk', 'Tek seferde 2 saat', W.some(w => w.duration >= 120)],
   ].map(([id, tier, gl, ad, ds, ok]) => ({ id, tier, gl, ad, ds, ok }));
 }
@@ -271,6 +286,88 @@ function records(W) {
   return r;
 }
 const paceStr = p => Math.floor(p) + ':' + pad(Math.round((p % 1) * 60)) + ' /km';
+
+/* ---------- Sağlık (Health Connect) ---------- */
+const hd = d => (S.health && S.health.days[d]) || {};
+const hasHealth = () => !!(S.health && Object.keys(S.health.days).length);
+function avgOf(n, k, skipToday) {
+  const t = today(); let s = 0, c = 0;
+  for (let i = skipToday ? 1 : 0; i < n + (skipToday ? 1 : 0); i++) { const v = hd(addD(t, -i))[k]; if (v) { s += v; c++; } }
+  return c ? s / c : 0;
+}
+const fmtSleep = m => Math.floor(m / 60) + 's ' + pad(Math.round(m % 60)) + 'dk';
+const agoTxt = ts => { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? 'az önce' : m < 60 ? m + ' dk önce' : Math.round(m / 60) + ' saat önce'; };
+function healthCard() {
+  const P = S.profile, t = today();
+  if (!hasHealth()) {
+    if (!(A && A.saglikDurum)) return '';
+    return '<div class="card hconn"><div class="hcart">' + ill('yuruyus') + '</div><div><h3 style="margin-bottom:6px">Saatini ve telefonunu bağla</h3>' +
+      '<p class="sm mu" style="margin:0 0 12px;line-height:1.45">Adım, nabız, uyku ve saatte kaydettiğin antrenmanlar Health Connect üzerinden buraya gelsin. Öneriler de buna göre ayarlansın.</p>' +
+      '<button class="btn primary" data-a="hcLink">' + ui('heart') + 'Sağlık verilerini bağla</button></div></div>';
+  }
+  const H = hd(t), st = H.adim || 0, g = P.stepGoal, pct = Math.min(1, st / g), R = 42, C = 2 * Math.PI * R;
+  let bars = '', mx = g;
+  const ds = []; for (let i = 6; i >= 0; i--) { const d = addD(t, -i); ds.push(d); mx = Math.max(mx, hd(d).adim || 0); }
+  bars = ds.map(d => { const v = hd(d).adim || 0; return '<div class="sb"><i class="' + (v >= g ? 'ok' : '') + (d === t ? ' tod' : '') + '" style="height:' + Math.max(4, v / mx * 100) + '%"></i><span>' + GUN[dow(d)].charAt(0) + '</span></div>'; }).join('');
+  const lastSleep = H.uyku, rhr = H.dinlenik || avgOf(3, 'dinlenik'), hr = H.nabiz;
+  const mini = (ic, v, l, c) => '<div class="hm ' + (c || '') + '"><span class="tic">' + ui(ic) + '</span><b>' + v + '</b><span>' + l + '</span></div>';
+  return '<div class="card"><h3>Sağlık <span class="mu">' + (S.health.last ? agoTxt(S.health.last) : '') + (A ? ' · <a data-a="hcLink" class="lnk">yenile</a>' : '') + '</span></h3>' +
+    '<div class="steps"><div class="ringbox sm"><svg width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--acs)" stroke-width="10"/>' +
+    '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="' + (pct >= 1 ? '#6E9A62' : 'url(#gr2)') + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - pct) + '"/>' +
+    '<defs><linearGradient id="gr2"><stop offset="0" stop-color="#E89A7A"/><stop offset="1" stop-color="#C15F3C"/></linearGradient></defs></svg>' +
+    '<div class="c"><b>' + num(st, 0) + '</b><span class="sm mu">/ ' + num(g, 0) + '</span></div></div>' +
+    '<div class="stepinfo"><div class="lbl2">Bugünkü adım</div><div class="sbars">' + bars + '</div>' +
+    '<div class="sm mu">' + (H.km ? num(H.km) + ' km · ' : '') + (H.kcal ? num(H.kcal, 0) + ' aktif kcal' : '') + '</div></div></div>' +
+    '<div class="hmini">' + mini('heart', rhr ? Math.round(rhr) : '–', 'dinlenik nabız') + mini('bolt', hr || '–', 'ort. nabız') + mini('moon', lastSleep ? fmtSleep(lastSleep) : '–', 'dün gece', lastSleep && lastSleep < 360 ? 'warn' : '') + '</div></div>';
+}
+function stepsStats(from, t, r) {
+  if (!hasHealth()) return '';
+  let vals = [], labels = [], hi;
+  if (r === 84) {
+    for (let i = 0; i < 12; i++) { const a = addD(from, i * 7); let s = 0, c = 0; for (let j = 0; j < 7; j++) { const v = hd(addD(a, j)).adim; if (v) { s += v; c++; } } vals.push(c ? s / c : 0); labels.push(i % 2 ? '' : pd(a).getDate() + '/' + (pd(a).getMonth() + 1)); }
+    hi = 11;
+  } else {
+    for (let i = 0; i < r; i++) { const d = addD(from, i); vals.push(hd(d).adim || 0); labels.push(r === 7 ? GUN[dow(d)] : (i % 5 === 0 ? String(pd(d).getDate()) : '')); }
+    hi = r - 1;
+  }
+  const n = r === 84 ? 84 : r, aS = avgOf(n, 'adim'), aU = avgOf(n, 'uyku'), aR = avgOf(n, 'dinlenik');
+  const box = (ic, v, l) => '<div class="hm"><span class="tic">' + ui(ic) + '</span><b>' + v + '</b><span>' + l + '</span></div>';
+  return '<div class="card"><h3>Adımlar <span class="mu">' + (r === 84 ? 'haftalık ort.' : 'günlük') + '</span></h3>' + barChart(vals.map(v => Math.round(v / 100) / 10), labels, hi).replace('<svg', '<svg data-k="1"') +
+    '<div class="sm mu" style="text-align:right;margin-top:-4px">bin adım</div>' +
+    '<div class="hmini" style="margin-top:12px">' + box('pin', aS ? num(aS, 0) : '–', 'ort. adım') + box('moon', aU ? fmtSleep(aU) : '–', 'ort. uyku') + box('heart', aR ? Math.round(aR) : '–', 'ort. dinlenik') + '</div></div>';
+}
+window.saglikIzin = n => { toast(n > 0 ? ui('heart') + 'Sağlık izinleri verildi, veriler okunuyor…' : 'İzin verilmedi; Health Connect ayarlarından açabilirsin', 3500); };
+window.saglikVerisi = d => {
+  if (!d) return;
+  if (d.hata) {
+    if (d.hata === 'izin') { S.health.linked = false; save(); toast('Sağlık izni yok. Bağla düğmesiyle izin verebilirsin', 3500); }
+    else if (d.hata === 'yok') toast('Bu cihazda Health Connect yok veya güncellenmeli', 3500);
+    else toast('Sağlık verisi okunamadı', 3000);
+    if (!sheetOpen()) render(); return;
+  }
+  const days = S.health.days;
+  Object.entries(d.gunler || {}).forEach(([k, v]) => { days[k] = Object.assign({}, days[k] || {}, v); });
+  const lim = addD(today(), -180); Object.keys(days).forEach(k => { if (k < lim) delete days[k]; });
+  let yeni = 0; const age = +S.profile.age || 30, mx = 220 - age;
+  (d.egzersiz || []).forEach(e => {
+    if (!e.id || e.dk < 1 || S.hcIgnore.includes(e.id) || S.workouts.some(w => w.hcId === e.id)) return;
+    const tm = e.saat || '12:00', mins = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+    const twin = S.workouts.find(w => !w.hcId && w.date === e.tarih && w.type === e.tur && Math.abs(mins(w.time || '12:00') - mins(tm)) <= 45);
+    if (twin) { twin.hcId = e.id; if (e.nabiz) twin.hr = e.nabiz; return; }
+    const p = e.nabiz ? e.nabiz / mx : 0, rpe = !p ? 5 : p < .6 ? 3 : p < .7 ? 5 : p < .78 ? 6 : p < .86 ? 7 : 8;
+    const type = TYPES[e.tur] ? e.tur : 'diger', dur = Math.round(e.dk);
+    S.workouts.push({ id: uid(), hcId: e.id, src: 'hc', date: e.tarih, time: tm, type, duration: dur,
+      distance: TYPES[type].km && e.km > 0 ? e.km : 0, reps: 0, rpe, hr: e.nabiz || 0,
+      kcal: e.kcal > 0 ? Math.round(e.kcal) : kcalOf(type, dur, rpe), notes: 'Saatten aktarıldı' + (e.baslik ? ' · ' + e.baslik : ''), exercises: [] });
+    yeni++;
+  });
+  (d.kilo || []).forEach(k => { if (!S.weights.some(x => x.date === k.tarih)) S.weights.push({ date: k.tarih, kg: k.kg }); });
+  if (d.kilo && d.kilo.length) { const l = d.kilo.slice().sort((a, b) => (a.tarih < b.tarih ? -1 : 1)).pop(); S.profile.weight = l.kg; }
+  S.health.linked = true; S.health.last = Date.now(); save();
+  if (!sheetOpen()) render();
+  if (yeni) toast(ui('heart') + 'Saatten <b>' + yeni + '</b> antrenman aktarıldı', 3500);
+};
+window.gizlilik = () => openSheet(shTitle('Sağlık verileri') + '<p style="line-height:1.55">Sportist, Health Connect\'ten <b>adım, mesafe, aktif kalori, nabız, dinlenik nabız, uyku, antrenman ve kilo</b> verilerini yalnızca <b>okur</b>.</p><p style="line-height:1.55" class="mu">Veriler sadece bu telefonda, uygulamanın içinde saklanır; hiçbir sunucuya gönderilmez. Bunları önerilerini kişiselleştirmek ve grafiklerini çizmek için kullanır. İzinleri istediğin zaman Health Connect ayarlarından kaldırabilirsin.</p>');
 
 /* ---------- Tema ---------- */
 function applyTheme() {
@@ -338,6 +435,7 @@ function challenges() {
     ['spark', 'Mekik', sum(M.filter(w => w.type === 'mekik'), w => w.reps), 500, ''],
     ['flame', 'Yakılan', sum(M, w => w.kcal), 6000, ' kcal'],
   ];
+  if (hasHealth()) { let st = 0; for (let k = ms; k <= t; k = addD(k, 1)) st += hd(k).adim || 0; list.unshift(['pin', 'Adım', st, P.stepGoal * dim, '']); }
   return '<div class="card"><h3>' + AY[d.getMonth()] + ' meydan okumaları <span class="mu">' + (dim - d.getDate()) + ' gün kaldı</span></h3>' +
     list.map(([ic, ad, v, hd, u]) => { const pc = Math.min(100, Math.round(v / hd * 100)); return '<div class="chal' + (pc >= 100 ? ' done' : '') + '"><div class="ic">' + ui(pc >= 100 ? 'check' : ic) + '</div><div class="t"><div class="row"><b>' + ad + '</b><span>' + num(v, 0) + ' / ' + num(hd, 0) + u + '</span></div><div class="bar"><i style="width:' + pc + '%"></i></div></div></div>'; }).join('') + '</div>';
 }
@@ -374,7 +472,7 @@ function vHome() {
 
   return '<div class="top"><div><div class="mu sm">' + selam + '</div><h1 class="serif">' + esc(P.name || 'Sporcu') + '</h1></div><span class="chip ac">' + ui('flame') + st + ' gün seri</span></div>' +
     '<div class="stories">' + stories + '</div>' +
-    '<div class="g2"><div>' + heroCard + todayCard + challenges() + '</div><div>' + weekCard + quickCard + tipsCard + '</div></div>';
+    '<div class="g2"><div>' + heroCard + healthCard() + todayCard + challenges() + '</div><div>' + weekCard + quickCard + tipsCard + '</div></div>';
 }
 function vCal() {
   const [yy, mm] = U.calM.split('-').map(Number), first = new Date(yy, mm - 1, 1), days = new Date(yy, mm, 0).getDate(), off = (first.getDay() + 6) % 7, m = byDate(), t = today();
@@ -455,7 +553,7 @@ function vStats() {
     '<div class="g2"><div><div class="card"><h3>Süre (dk) <span class="mu">' + (r === 84 ? 'haftalık' : 'günlük') + '</span></h3>' + barChart(vals, labels, hi) + '</div>' +
     '<div class="card"><h3>Spor dağılımı</h3>' + (te.length ? te.map(([k, v]) => '<div class="hb">' + ill(k) + '<div style="flex:1"><div class="sm" style="margin-bottom:5px">' + TYPES[k].ad + '</div><div class="bar"><i style="width:' + (v / tmax * 100) + '%"></i></div></div><span class="v">' + fmtMin(v) + '</span></div>').join('') : empty('cal', 'Bu dönemde kayıt yok.')) + '</div>' +
     (wts.length >= 2 ? '<div class="card"><h3>Kilo <span class="mu">son ' + wts.length + ' ölçüm</span></h3>' + lineChart(wts) + '</div>' : '') + '</div>' +
-    '<div><div class="card"><h3>Kas haritası <span class="mu">son çalışma</span></h3><div class="bmwrap">' + bodyMap(lvl) +
+    '<div>' + stepsStats(from, t, r) + '<div class="card"><h3>Kas haritası <span class="mu">son çalışma</span></h3><div class="bmwrap">' + bodyMap(lvl) +
     '<div class="bmlist">' + KAS.map(g => '<div class="bml"><i class="lv' + lvl[g] + '"></i><b>' + GROUPS[g] + '</b><span>' + ago(g) + '</span></div>').join('') +
     '<div class="bml"><i class="lv' + lvl.kardiyo + '"></i><b>Kardiyo</b><span>' + ago('kardiyo') + '</span></div><div class="bml"><i class="lv' + lvl.esneklik + '"></i><b>Esneklik</b><span>' + ago('esneklik') + '</span></div></div></div>' +
     '<div class="legend"><i style="background:#D97757"></i>0–2 gün <i style="background:#EDB89E"></i>3–5 <i style="background:#F6E3D9"></i>6–10 <i style="background:var(--bm0)"></i>dinlenmiş</div></div>' +
@@ -497,6 +595,8 @@ function vProf() {
     row('palette', 'Tema', '<select data-p="theme"><option value="auto"' + (P.theme === 'auto' ? ' selected' : '') + '>Otomatik</option><option value="light"' + (P.theme === 'light' ? ' selected' : '') + '>Açık</option><option value="dark"' + (P.theme === 'dark' ? ' selected' : '') + '>Koyu</option></select>') +
     (A ? row('bell', 'Günlük hatırlatma', '<div style="display:flex;gap:10px;align-items:center"><input type="time" data-p="remTime" value="' + pad(rem.h) + ':' + pad(rem.m) + '" style="max-width:110px"><button class="sw ' + (rem.on ? 'on' : '') + '" data-a="remToggle"></button></div>') +
       '<div class="sm mu" style="margin:-4px 0 6px 44px">O gün antrenman kaydettiysen bildirim gelmez.</div>' : '') +
+    (A && A.saglikDurum ? row('heart', 'Sağlık verileri', '<div class="btnrow" style="flex-wrap:nowrap"><button class="btn ghost" style="padding:8px 12px" data-a="hcSettings">' + ui('edit') + '</button><button class="btn ghost" data-a="hcLink">' + (S.health.linked ? 'Yenile' : 'Bağla') + '</button></div>') : '') +
+    row('pin', 'Günlük adım hedefi', '<div class="stepper"><button data-a="sg" data-v="-500">−</button><b>' + num(P.stepGoal, 0) + '</b><button data-a="sg" data-v="500">+</button></div>') +
     row('save', 'Yedekle', '<button class="btn ghost" data-a="export">Dışa aktar</button>') +
     row('open', 'Geri yükle', '<button class="btn ghost" data-a="import">İçe aktar</button>') +
     row('trash', 'Tüm verileri sil', '<button class="btn danger" data-a="reset">Sıfırla</button>') + '</div>' +
@@ -557,6 +657,7 @@ function saveW() {
     rpe: F.rpe, notes: (F.notes || '').trim(), kcal: kcalOf(F.type, dur, F.rpe),
     exercises: F.type === 'fitness' ? F.exercises.filter(e => e.ad.trim()).map(e => ({ ad: e.ad.trim(), g: e.g || (EXS.find(x => x.ad.toLowerCase() === e.ad.trim().toLowerCase()) || {}).g || '', sets: e.sets.filter(s => +s.r > 0).map(s => ({ r: +s.r, kg: +s.kg || 0 })) })) : [],
   };
+  if (F.hcId) { w.hcId = F.hcId; w.src = F.src; w.hr = F.hr; }
   const isEdit = !!F.id;
   if (isEdit) S.workouts = S.workouts.map(x => (x.id === w.id ? w : x)); else S.workouts.push(w);
   save(); closeSheet();
@@ -572,9 +673,9 @@ function saveW() {
 function detail(id) {
   const w = S.workouts.find(x => x.id === id); if (!w) return;
   const T = TYPES[w.type];
-  openSheet('<div class="dethero">' + ill(w.type) + '</div>' + shTitle(T.ad) +
+  openSheet('<div class="dethero">' + ill(w.type) + '</div>' + shTitle(T.ad + (w.src === 'hc' ? ' <span class="gtag">' + ui('heart') + 'saatten</span>' : '')) +
     '<div class="mu">' + fmtDay(w.date) + ' · ' + w.time + '</div>' +
-    '<div class="det"><div><b>' + fmtMin(w.duration) + '</b><span>süre</span></div><div><b>' + w.kcal + '</b><span>kcal</span></div><div><b>' + w.rpe + '/10</b><span>zorluk</span></div>' + (w.reps ? '<div><b>' + w.reps + '</b><span>tekrar</span></div>' : '') +
+    '<div class="det"><div><b>' + fmtMin(w.duration) + '</b><span>süre</span></div><div><b>' + w.kcal + '</b><span>kcal</span></div><div><b>' + w.rpe + '/10</b><span>zorluk</span></div>' + (w.reps ? '<div><b>' + w.reps + '</b><span>tekrar</span></div>' : '') + (w.hr ? '<div><b>' + w.hr + '</b><span>ort. nabız</span></div>' : '') +
     (w.distance ? '<div><b>' + num(w.distance) + ' km</b><span>mesafe</span></div><div><b>' + paceStr(w.duration / w.distance).replace(' /km', '') + '</b><span>dk/km</span></div><div><b>' + num(w.distance / (w.duration / 60)) + '</b><span>km/s</span></div>' : '') + '</div>' +
     (w.exercises && w.exercises.length ? '<div class="card" style="box-shadow:none">' + w.exercises.map(e => '<div class="pr"><span class="t"><b style="color:var(--tx)">' + esc(e.ad) + '</b><br><span class="sm mu">' + e.sets.map(s => s.r + (s.kg ? '×' + num(s.kg) + 'kg' : '')).join(' · ') + '</span></span><span class="chip">' + (GROUPS[e.g] || '') + '</span></div>').join('') + '</div>' : '') +
     (w.notes ? '<p class="note">' + ui('note') + esc(w.notes) + '</p>' : '') +
@@ -687,8 +788,8 @@ const ACT = {
   saveW,
   detail,
   edit: v => { const w = S.workouts.find(x => x.id === v); if (w) openAdd(Object.assign({}, w, { distance: w.distance || '' })); },
-  dup: v => { const w = S.workouts.find(x => x.id === v); if (w) openAdd(Object.assign({}, w, { id: null, date: today(), time: nowHM(), distance: w.distance || '' })); },
-  delW: async v => { const ok = await ask('Antrenmanı sil', 'Bu kayıt kalıcı olarak silinecek.', 'Sil', true); if (!ok) return; S.workouts = S.workouts.filter(w => w.id !== v); save(); render(); toast('Silindi'); },
+  dup: v => { const w = S.workouts.find(x => x.id === v); if (w) openAdd(Object.assign({}, w, { id: null, hcId: null, src: null, hr: null, date: today(), time: nowHM(), distance: w.distance || '' })); },
+  delW: async v => { const ok = await ask('Antrenmanı sil', 'Bu kayıt kalıcı olarak silinecek.', 'Sil', true); if (!ok) return; const dw = S.workouts.find(w => w.id === v); if (dw && dw.hcId) S.hcIgnore.push(dw.hcId); S.workouts = S.workouts.filter(w => w.id !== v); save(); render(); toast('Silindi'); },
   goDay: v => { U.tab = 'cal'; U.sel = v; U.calM = v.slice(0, 7); render(); },
   selDay: v => { U.sel = v; render(); },
   mon: v => { const [y, m] = U.calM.split('-').map(Number); const d = new Date(y, m - 1 + +v, 1); U.calM = d.getFullYear() + '-' + pad(d.getMonth() + 1); render(); },
@@ -726,6 +827,9 @@ const ACT = {
     save(); closeSheet(); render(); toast(ui('spark') + 'Hazırsın ' + esc(P.name) + '!');
   },
   noop: () => {},
+  hcLink: () => { if (!A || !A.saglikDurum) return; const st = A.saglikDurum(); if (st === 'yok') { toast(ui('heart') + 'Bu cihazda Health Connect bulunamadı'); return; } if (S.health.linked) { toast(ui('reset') + 'Sağlık verileri yenileniyor…'); A.saglikOku(35); } else A.saglikBagla(); },
+  hcSettings: () => { if (A && A.saglikAyarlar) A.saglikAyarlar(); },
+  sg: v => { S.profile.stepGoal = Math.min(30000, Math.max(2000, S.profile.stepGoal + +v)); save(); render(); },
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
@@ -758,7 +862,7 @@ window.appBack = () => {
   return false;
 };
 let lastDay = today();
-window.uygulamaDondu = () => { if (today() !== lastDay) { lastDay = today(); U.sel = today(); U.calM = today().slice(0, 7); } if (!sheetOpen()) render(); };
+window.uygulamaDondu = () => { if (A && A.saglikOku && S.health.linked && Date.now() - S.health.last > 180000) A.saglikOku(14); if (today() !== lastDay) { lastDay = today(); U.sel = today(); U.calM = today().slice(0, 7); } if (!sheetOpen()) render(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) window.uygulamaDondu(); });
 
 /* ---------- Başlat ---------- */
@@ -766,5 +870,6 @@ applyTheme();
 render();
 if (TM) tick();
 if (!S.profile.name) onboarding();
+if (A && A.saglikOku && S.health.linked) { try { A.saglikOku(35); } catch (e) {} }
 if (A && S.profile.reminder.on) { try { A.setReminder(true, S.profile.reminder.h, S.profile.reminder.m); } catch (e) {} }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
