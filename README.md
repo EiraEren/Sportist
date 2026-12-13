@@ -16,6 +16,10 @@ Günlük sporunu takip eden ve sana göre öneri veren uygulama. Android APK'sı
 - **GPS'li koşu**: arka planda rota, tempo, km bölümleri, tırmanış; sesli km anonsu
 - **Sesli koç** (Türkçe/İngilizce), **güç gelişimi** (1TM grafiği, bir sonraki ağırlık önerisi)
 - **Paylaşım kartı** (Instagram story boyutunda görsel) ve **ana ekran widget'ı**
+- **Yaşayan karakter**: seviye, XP, ruh hali, ekipman; çalışılan kaslar üstünde parlar
+- **Spor DNA'n**: her antrenmandan oluşan kişisel sanat eseri, poster olarak paylaşım
+- **Türkiye yolculuğu**: kilometrelerinle İstanbul, Kapadokya, Likya Yolu, Doğu Ekspresi rotaları; el çizimi kartpostallar
+- **Günün kartı** (koleksiyonlu mini görevler), **haftalık film** (story tarzı özet), **geçmişteki senle yarış** (GPS hayalet)
 - **Türkçe / English**
 - İnternet gerektirmez, veriler cihazda kalır
 

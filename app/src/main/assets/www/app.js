@@ -326,7 +326,7 @@ function healthCard() {
   bars = ds.map(d => { const v = hd(d).adim || 0; return '<div class="sb" data-a="steps" data-v="' + d + '"><i class="' + (v >= g ? 'ok' : '') + (d === t ? ' tod' : '') + '" style="height:' + Math.max(4, v / mx * 100) + '%"></i><span>' + GUN[dow(d)].charAt(0) + '</span></div>'; }).join('');
   const lastSleep = H.uyku, rhr = H.dinlenik || avgOf(3, 'dinlenik'), hr = H.nabiz;
   const mini = (ic, v, l, c) => '<div class="hm ' + (c || '') + '"><span class="tic">' + ui(ic) + '</span><b>' + v + '</b><span>' + l + '</span></div>';
-  return ('<div class="card">' + '<h3>' + L('Sağlık') + ' ' + '<span class="mu">') + (S.health.last ? agoTxt(S.health.last) + ' · ' : '') + (A && S.health.linked ? '<a data-a="hcLink" class="lnk">yenile</a>' : '') + '</span></h3>' +
+  return ('<div class="card">' + '<h3>' + L('Sağlık') + ' ' + '<span class="mu">') + (S.health.last ? agoTxt(S.health.last) + ' · ' : '') + (A && S.health.linked ? '<a data-a="hcLink" class="lnk">' + L('Yenile') + '</a>' : '') + '</span></h3>' +
     '<div class="steps" data-a="steps" data-v="' + t + '"><div class="ringbox sm"><svg width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--acs)" stroke-width="10"/>' +
     '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="' + (pct >= 1 ? '#6E9A62' : 'url(#gr2)') + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - pct) + '"/>' +
     '<defs><linearGradient id="gr2"><stop offset="0" stop-color="#E89A7A"/><stop offset="1" stop-color="#C15F3C"/></linearGradient></defs></svg>' +
@@ -476,8 +476,11 @@ function renderNav() {
 function render() {
   renderNav();
   const v = { home: vHome, cal: vCal, stats: vStats, prof: vProf }[U.tab]();
+  const gecis = U._sonTab !== U.tab; U._sonTab = U.tab;
   $('#view').innerHTML = v + miniTimer() + (RUN.data && RUN.data.aktif && !RUN.on ? '<button class="miniTimer run" data-a="runOpen">' + ill(RUN.tur || 'kosu', 'w') + '<span>' + num((RUN.data.mesafe || 0) / 1000, 2) + ' km</span></button>' : '');
   widgetPush();
+  if (gecis) { const vw = $('#view'); vw.classList.remove('enter'); void vw.offsetWidth; vw.classList.add('enter'); }
+  if (S.profile.name && window.kimlikSonrasi) kimlikSonrasi();
 }
 let toastT;
 function toast(m, ms) { const t = $('#toast'); t.innerHTML = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2600); }
@@ -555,8 +558,8 @@ function vHome() {
   const todayCard = ('<div class="card">' + '<h3>' + L('Bugün') + ' ' + '<span class="mu">') + fmtDay(t) + '</span></h3>' + (todayW.length ? todayW.map(woRow).join('') : empty('rest', L('Bugün henüz kayıt yok.'))) + '</div>';
 
   return '<div class="top"><div><div class="mu sm">' + selam + '</div><h1 class="serif">' + esc(P.name || L('Sporcu')) + '</h1></div><span class="chip ac">' + ui('flame') + st + (' ' + L('gün seri') + '</span>' + '</div>') +
-    '<div class="stories">' + stories + '</div>' +
-    '<div class="g2"><div>' + heroCard + programCard() + healthCard() + todayCard + challenges() + '</div><div>' + weekCard + quickCard + tipsCard + '</div></div>';
+    filmBanner() + '<div class="stories">' + stories + '</div>' +
+    '<div class="g2"><div>' + karCard() + heroCard + kartCard() + programCard() + healthCard() + todayCard + '</div><div>' + yolCard() + weekCard + quickCard + tipsCard + challenges() + '</div></div>';
 }
 function vCal() {
   const [yy, mm] = U.calM.split('-').map(Number), first = new Date(yy, mm - 1, 1), days = new Date(yy, mm, 0).getDate(), off = (first.getDay() + 6) % 7, m = byDate(), t = today();
@@ -631,7 +634,7 @@ function vStats() {
   const wts = S.weights.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-20);
   const tile = (ic, v, l) => '<div class="tile"><span class="tic">' + ui(ic) + '</span><b>' + v + '</b><span>' + l + '</span></div>';
 
-  return ('<div class="top">' + '<h1 class="serif">' + L('İstatistik') + '</h1>' + '<button class="chip ac" data-a="share">') + ui('share') + (L('Paylaş') + '</button>' + '</div>') +
+  return ('<div class="top">' + '<h1 class="serif">' + L('İstatistik') + '</h1>' + '<div class="btnrow" style="flex-wrap:nowrap"><button class="chip ac" data-a="filmOpen">') + ui('play') + L('Haftalık film') + '</button><button class="chip ac" data-a="share">' + ui('share') + (L('Paylaş') + '</button></div>' + '</div>') +
     '<div class="seg"><button class="' + (r === 7 ? 'on' : '') + ('" data-a="range" data-v="7">' + L('7 gün') + '</button>' + '<button class="') + (r === 30 ? 'on' : '') + ('" data-a="range" data-v="30">' + L('30 gün') + '</button>' + '<button class="') + (r === 84 ? 'on' : '') + ('" data-a="range" data-v="84">' + L('12 hafta') + '</button>' + '</div>') +
     '<div class="tiles">' + tile('medal', ses, L('seans')) + tile('clock', fmtMin(min), L('toplam süre')) + tile('flame', num(kc, 0), 'kcal') + tile('pin', num(km), 'km') + '</div>' +
     ('<div class="g2">' + '<div>' + '<div class="card">' + '<h3>' + L('Süre (dk)') + ' ' + '<span class="mu">') + (r === 84 ? L('haftalık') : L('günlük')) + '</span></h3>' + barChart(vals, labels, hi) + '</div>' +
@@ -665,7 +668,7 @@ function vProf() {
   return ('<div class="top">' + '<h1 class="serif">' + L('Profil') + '</h1>' + '<button class="chip" data-a="share">') + ui('share') + (L('Haftamı paylaş') + '</button>' + '</div>') +
     '<div class="prof"><div class="avatar"><div>' + esc((P.name || 'S').trim().charAt(0).toLocaleUpperCase('tr')) + '</div></div><div style="flex:1"><h2 class="serif" style="font-size:22px;margin-bottom:10px">' + esc(P.name || L('Sporcu')) + ' <span class="gtag">' + ui(GOALS[P.goal][0]) + GOALS[P.goal][1] + '</span></h2>' +
     '<div class="pstats"><div><b>' + S.workouts.length + ('</b>' + '<span>' + L('antrenman') + '</span>' + '</div>' + '<div>' + '<b>') + Math.round(tot / 60) + ('</b>' + '<span>' + L('saat') + '</span>' + '</div>' + '<div>' + '<b>') + got + ('</b>' + '<span>' + L('rozet') + '</span>' + '</div>' + '</div>' + '</div>' + '</div>') +
-    ('<div class="g2">' + '<div>' + '<div class="card">' + '<h3>' + L('Rozetler') + ' ' + '<span class="mu">') + got + ' / ' + B.length + '</span></h3><div class="badges">' + B.map(b => '<div class="badge ' + (b.ok ? '' : 'lock') + '" data-a="badge" data-v="' + b.id + '">' + medal(b.tier, b.gl, !b.ok) + '<span>' + b.ad + '</span></div>').join('') + '</div></div>' +
+    ('<div class="g2">' + '<div>' + dnaCard() + '<div class="card">' + '<h3>' + L('Rozetler') + ' ' + '<span class="mu">') + got + ' / ' + B.length + '</span></h3><div class="badges">' + B.map(b => '<div class="badge ' + (b.ok ? '' : 'lock') + '" data-a="badge" data-v="' + b.id + '">' + medal(b.tier, b.gl, !b.ok) + '<span>' + b.ad + '</span></div>').join('') + '</div></div>' +
     heatmap() +
     ('<div class="card">' + '<h3>' + L('Hedefim') + '</h3>' + '<div class="goals">') + Object.entries(GOALS).map(([k, g]) => '<button class="goal ' + (P.goal === k ? 'on' : '') + '" data-a="goal" data-v="' + k + '"><span class="gi">' + ui(g[0]) + '</span>' + g[1] + '</button>').join('') + '</div>' +
     row('cal', L('Haftalık gün'), '<div class="stepper"><button data-a="wd" data-v="-1">−</button><b>' + P.weeklyDays + '</b><button data-a="wd" data-v="1">+</button></div>') +
@@ -757,7 +760,8 @@ function saveW() {
   U.sel = w.date;
   if (progI != null) progMark(progI, w.date);
   render();
-  if (newB.length) { confetti(); toast('<span class="tmed">' + medal(newB[0].tier, newB[0].gl) + ('</span>' + L('Yeni rozet:') + ' ' + '<b>') + newB.map(b => b.ad).join(', ') + '</b>', 4000); }
+  if (newB.length && window.kutla) { kutla('<div class="kutmed">' + medal(newB[0].tier, newB[0].gl) + '</div><b style="font-size:22px">' + newB.map(b => b.ad).join(', ') + '</b><p class="sm" style="opacity:.85">' + newB[0].ds + '</p>', L('Yeni rozet!'), true); }
+  else if (newB.length) { confetti(); toast('<span class="tmed">' + medal(newB[0].tier, newB[0].gl) + ('</span>' + L('Yeni rozet:') + ' ' + '<b>') + newB.map(b => b.ad).join(', ') + '</b>', 4000); }
   else if (msgs.length) { confetti(); toast(ui('trophy') + (L('Yeni rekor:') + ' ') + esc(msgs.join(', ')), 3800); }
   else toast(isEdit ? ui('check') + L('Güncellendi') : ui('check') + (L('Kaydedildi ·') + ' ') + w.kcal + ' kcal');
 }

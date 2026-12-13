@@ -178,6 +178,7 @@ X.gpsStart = () => {
   if (TM) { TM = null; tmSave(); $('#timer').classList.remove('on'); }
   RUN.pts = []; RUN.km = []; RUN.tur = TYPES[tur] && TYPES[tur].km ? tur : 'kosu';
   openRun(); $('#kosu').innerHTML = '<div class="kload">' + ui('pin') + L('GPS sinyali bekleniyor…') + '</div>';
+  if (window.ghostStart) ghostStart(RUN.tur);
   Android.kosuBaslat(RUN.tur);
 };
 window.kosuCevap = c => {
@@ -226,6 +227,7 @@ function drawRun() {
     '<div class="khead">' + ill(RUN.tur || 'kosu', 'w') + '<span>' + (d.duraklat ? L('Duraklatıldı') : TYPES[RUN.tur || 'kosu'].ad) + '</span></div>' +
     '<div class="kbig">' + num(km, 2) + '<span>km</span></div>' +
     '<div class="kgrid"><div><b>' + (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60) + '</b><span>' + L('süre') + '</span></div><div><b>' + curPace() + '</b><span>' + L('anlık tempo') + '</span></div><div><b>' + paceTxt(sure, km) + '</b><span>' + L('ort. tempo') + '</span></div></div>' +
+    (window.ghostHtml ? ghostHtml(d) : '') +
     '<div class="kroute">' + routeSvg(RUN.pts, 340, 200, true) + '</div>' +
     '<div class="ctl"><button class="round s" data-a="runPause">' + ui(d.duraklat ? 'play' : 'pause') + '</button><button class="round" data-a="runStop">' + ui('check') + '</button></div>' +
     '<div class="sm" style="opacity:.8">' + L('Ekran kapansa da kayıt sürer') + '</div>';
