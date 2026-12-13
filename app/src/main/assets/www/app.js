@@ -432,7 +432,7 @@ function stepSheet(d) {
   if (keep !== null) $('.sheet').scrollTop = keep; else $('.sheet').scrollTop = 0;
   const on = $('#dstrip .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
-const srcName = p => ({ 'com.sec.android.app.shealth': 'Samsung Health', 'com.google.android.apps.fitness': 'Google Fit', 'com.google.android.apps.healthdata': 'Health Connect', 'android': 'Telefon' })[p] || p;
+const srcName = p => (p || '').startsWith('com.android.healthconnect') ? 'Telefon' : ({ 'com.sec.android.app.shealth': 'Samsung Health', 'com.google.android.apps.fitness': 'Google Fit', 'com.google.android.apps.healthdata': 'Health Connect', 'android': 'Telefon' })[p] || p;
 function yerelOner(kisa) {
   if (!A || !A.telefonAdim) return '';
   const tel = LOCAL.sensor ? (LOCAL.telAcik ? '' : '<button class="btn ghost" data-a="telToggle">' + ui('pin') + 'Telefon adım sayacını aç</button>') : '';
@@ -538,9 +538,9 @@ function vHome() {
 
   const heroCard = '<div class="card hero"><div class="heroart">' + ill(plan.type, 'w') + '</div><div class="lbl">' + ui(plan.done ? 'check' : 'spark') + (plan.done ? 'Bugün' : 'Bugünün önerisi') + '</div>' +
     '<h2 class="serif">' + esc(plan.title) + '</h2><p>' + plan.why + '</p>' +
-    (plan.done ? '' : '<div class="tags"><span class="tag">' + ui('clock') + plan.duration + ' dk</span><span class="tag">' + T.ad + '</span><span class="tag">' + ui('bolt') + RPE[plan.rpe] + '</span><span class="tag">' + ui('flame') + '~' + kcalOf(plan.type, plan.duration, plan.rpe) + ' kcal</span></div>') +
+    (plan.done ? '' : '<div class="tags"><span class="tag">' + ui('clock') + plan.duration + ' dk</span><span class="tag">' + ui('bolt') + RPE[plan.rpe] + '</span><span class="tag">' + ui('flame') + '~' + kcalOf(plan.type, plan.duration, plan.rpe) + ' kcal</span></div>') +
     (plan.list.length ? '<ul>' + plan.list.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
-    '<div class="row"><button class="btn white flex1" data-a="startPlan">' + ui('play') + 'Başlat</button><button class="btn glass flex1" data-a="logPlan">' + ui('check') + 'Yaptım, kaydet</button></div></div>';
+    '<div class="row"><button class="btn white flex1" data-a="startPlan">' + ui('play') + 'Başlat</button><button class="btn glass flex1" data-a="logPlan">' + ui('check') + 'Kaydet</button></div></div>';
 
   const weekCard = '<div class="card"><h3>Bu hafta <span class="mu">hedef ' + P.weeklyDays + ' gün · ' + P.weeklyMin + ' dk</span></h3><div class="week">' +
     '<div class="ringbox"><svg width="118" height="118" viewBox="0 0 118 118"><circle cx="59" cy="59" r="' + R + '" fill="none" stroke="var(--acs)" stroke-width="12"/>' +
@@ -550,7 +550,7 @@ function vHome() {
     '<div class="stats3">' + stat('cal', wk.days + ' / ' + P.weeklyDays, 'aktif gün') + stat('flame', num(wk.kcal, 0), 'kcal') + stat('pin', num(wk.km) + ' km', 'mesafe') + '</div></div></div>';
 
   const quickCard = '<div class="card"><h3>Hızlı ekle <button class="chip" data-a="add">Tümü</button></h3><div class="quick">' + quick.map(k => '<button class="qb" data-a="addType" data-v="' + k + '">' + ill(k) + '<span>' + TYPES[k].ad + '</span></button>').join('') + '</div></div>';
-  const tipsCard = '<div class="card"><h3>Koç notları</h3>' + tips.map(x => '<div class="tip"><span class="tic">' + ui(x[0]) + '</span><div>' + x[1] + '</div></div>').join('') + '</div>';
+  const tipsCard = '<div class="card"><h3>Koç notları</h3>' + tips.slice(0, 3).map(x => '<div class="tip"><span class="tic">' + ui(x[0]) + '</span><div>' + x[1] + '</div></div>').join('') + '</div>';
   const todayCard = '<div class="card"><h3>Bugün <span class="mu">' + fmtDay(t) + '</span></h3>' + (todayW.length ? todayW.map(woRow).join('') : empty('rest', 'Bugün henüz kayıt yok.')) + '</div>';
 
   return '<div class="top"><div><div class="mu sm">' + selam + '</div><h1 class="serif">' + esc(P.name || 'Sporcu') + '</h1></div><span class="chip ac">' + ui('flame') + st + ' gün seri</span></div>' +

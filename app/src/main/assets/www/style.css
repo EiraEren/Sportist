@@ -441,3 +441,70 @@ svg.ui{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 [data-theme=dark] .side{background:#000;border-right-color:#1C1B1A}
 [data-theme=dark] input,[data-theme=dark] select,[data-theme=dark] textarea{background:#000}
 [data-theme=dark] .hm,[data-theme=dark] .card.flat,[data-theme=dark] .note,[data-theme=dark] .det div,[data-theme=dark] .ex,[data-theme=dark] .qb,[data-theme=dark] .ty{background:#151514}
+
+/* ===== v3: sade ve %90 ölçek ===== */
+html{zoom:.9}
+body{font-size:15px;letter-spacing:-.05px}
+#view{padding-top:12px}
+.top{margin:2px 0 12px}
+.top h1{font-size:26px}
+.chip{padding:6px 11px;font-size:13px}
+.card{padding:15px;border-radius:18px;margin-bottom:12px}
+.card h3{font-size:15px;margin-bottom:10px}
+.card h3 .mu{font-size:12.5px}
+/* hikaye şeridi: 7 gün sığsın */
+.stories{gap:6px;margin-bottom:8px;padding-bottom:10px}
+.story{min-width:0;font-size:11.5px;gap:4px}
+.story .ring{width:42px;height:42px}
+.story .in{font-size:16px}
+/* öneri kartı: sakin */
+.hero{padding:16px 16px 14px}
+.hero .heroart{width:112px;height:112px;right:-10px;top:-4px;opacity:.9}
+.hero .lbl{font-size:11px}
+.hero h2{font-size:21px;margin:6px 0 4px;max-width:calc(100% - 96px)}
+.hero p{font-size:14px;line-height:1.45;max-width:calc(100% - 40px);margin-bottom:10px;opacity:.9}
+.hero .tags{gap:6px;margin-bottom:12px}
+.hero .tag{font-size:12.5px;padding:4px 9px}
+.hero ul{font-size:13.5px;margin-bottom:12px}
+.hero .row{gap:8px}
+.hero .btn{padding:11px 12px;font-size:15px;white-space:nowrap}
+.btn{padding:11px 16px;border-radius:13px}
+/* sağlık kartı */
+.ringbox.sm{width:92px;height:92px}
+.ringbox.sm svg{width:92px;height:92px}
+.ringbox.sm b{font-size:18px}
+.sbars{height:56px}
+.hmini{gap:7px;margin-top:12px}
+.hm{padding:9px;border-radius:13px}
+.hm .tic{width:26px;height:26px;border-radius:8px}
+.hm b{font-size:15px}
+/* hafta halkası */
+.ringbox{width:104px;height:104px}
+.ringbox svg{width:104px;height:104px}
+.ringbox b{font-size:22px}
+.st .ic{width:34px;height:34px;border-radius:11px}
+.st b{font-size:16px}
+/* listeler */
+.wo{padding:10px 0;gap:11px}
+.wo .ic{width:46px;height:46px}
+.wo .t b{font-size:15px}
+.tip{font-size:14px;padding:9px 0;gap:11px}
+.tip .tic,.set .tic,.tile .tic{width:30px;height:30px;border-radius:10px}
+.tip .tic svg{width:17px;height:17px}
+.qb{min-width:74px;padding:8px 4px;font-size:11.5px;border-radius:16px}
+.qb svg.ill{width:50px;height:50px}
+.chal{padding:7px 0}
+.chal .ic{width:34px;height:34px}
+.tile{padding:12px;border-radius:16px}
+.tile b{font-size:19px}
+/* sekme çubuğu */
+.tabbar{padding:6px 6px calc(6px + var(--safe-b))}
+.tab svg{width:23px;height:23px}
+.tab.fab{width:50px;height:50px;border-radius:16px;margin-top:-22px}
+/* sayfa alt boşluğu (zoom ile) */
+#view{padding-bottom:calc(90px + var(--safe-b))}
+/* detay */
+.snum{font-size:30px}
+.ringbox.big,.ringbox.big svg{width:116px;height:116px}
+.dchip{width:48px}
+.sm.mu{overflow-wrap:anywhere}
