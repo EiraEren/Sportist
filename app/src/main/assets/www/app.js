@@ -475,7 +475,7 @@ function renderNav() {
 }
 function render() {
   renderNav();
-  const v = { home: vHome, cal: vCal, stats: vStats, prof: vProf }[U.tab]();
+  const v = { home: vHome, cal: vCal, stats: window.vStatsYeni || vStats, prof: vProf }[U.tab]();
   const gecis = U._sonTab !== U.tab; U._sonTab = U.tab;
   $('#view').innerHTML = v + miniTimer() + (RUN.data && RUN.data.aktif && !RUN.on ? '<button class="miniTimer run" data-a="runOpen">' + ill(RUN.tur || 'kosu', 'w') + '<span>' + num((RUN.data.mesafe || 0) / 1000, 2) + ' km</span></button>' : '');
   widgetPush();
@@ -557,9 +557,9 @@ function vHome() {
   const tipsCard = ('<div class="card">' + '<h3>' + L('Koç notları') + '</h3>') + tips.slice(0, 3).map(x => '<div class="tip"><span class="tic">' + ui(x[0]) + '</span><div>' + x[1] + '</div></div>').join('') + '</div>';
   const todayCard = ('<div class="card">' + '<h3>' + L('Bugün') + ' ' + '<span class="mu">') + fmtDay(t) + '</span></h3>' + (todayW.length ? todayW.map(woRow).join('') : empty('rest', L('Bugün henüz kayıt yok.'))) + '</div>';
 
-  return '<div class="top"><div><div class="mu sm">' + selam + '</div><h1 class="serif">' + esc(P.name || L('Sporcu')) + '</h1></div><span class="chip ac">' + ui('flame') + st + (' ' + L('gün seri') + '</span>' + '</div>') +
-    filmBanner() + '<div class="stories">' + stories + '</div>' +
-    '<div class="g2"><div>' + karCard() + heroCard + kartCard() + programCard() + healthCard() + todayCard + '</div><div>' + yolCard() + weekCard + quickCard + tipsCard + challenges() + '</div></div>';
+  return '<div class="top"><div><div class="mu sm">' + selam + '</div><h1 class="serif">' + esc(P.name || L('Sporcu')) + '</h1></div><div class="topr"><span class="chip ac">' + ui('flame') + st + ' ' + L('gün seri') + '</span>' + basAvatar() + '</div></div>' +
+    filmBanner() + bugunPanel() + rakamlar() + '<div class="stories">' + stories + '</div>' +
+    '<div class="g2"><div>' + heroCard + kartCard() + programCard() + todayCard + '</div><div>' + yolCard() + quickCard + tipsCard + challenges() + '</div></div>';
 }
 function vCal() {
   const [yy, mm] = U.calM.split('-').map(Number), first = new Date(yy, mm - 1, 1), days = new Date(yy, mm, 0).getDate(), off = (first.getDay() + 6) % 7, m = byDate(), t = today();
@@ -668,7 +668,7 @@ function vProf() {
   return ('<div class="top">' + '<h1 class="serif">' + L('Profil') + '</h1>' + '<button class="chip" data-a="share">') + ui('share') + (L('Haftamı paylaş') + '</button>' + '</div>') +
     '<div class="prof"><div class="avatar"><div>' + esc((P.name || 'S').trim().charAt(0).toLocaleUpperCase('tr')) + '</div></div><div style="flex:1"><h2 class="serif" style="font-size:22px;margin-bottom:10px">' + esc(P.name || L('Sporcu')) + ' <span class="gtag">' + ui(GOALS[P.goal][0]) + GOALS[P.goal][1] + '</span></h2>' +
     '<div class="pstats"><div><b>' + S.workouts.length + ('</b>' + '<span>' + L('antrenman') + '</span>' + '</div>' + '<div>' + '<b>') + Math.round(tot / 60) + ('</b>' + '<span>' + L('saat') + '</span>' + '</div>' + '<div>' + '<b>') + got + ('</b>' + '<span>' + L('rozet') + '</span>' + '</div>' + '</div>' + '</div>' + '</div>') +
-    ('<div class="g2">' + '<div>' + dnaCard() + '<div class="card">' + '<h3>' + L('Rozetler') + ' ' + '<span class="mu">') + got + ' / ' + B.length + '</span></h3><div class="badges">' + B.map(b => '<div class="badge ' + (b.ok ? '' : 'lock') + '" data-a="badge" data-v="' + b.id + '">' + medal(b.tier, b.gl, !b.ok) + '<span>' + b.ad + '</span></div>').join('') + '</div></div>' +
+    ('<div class="g2">' + '<div>' + karCard() + dnaCard() + '<div class="card">' + '<h3>' + L('Rozetler') + ' ' + '<span class="mu">') + got + ' / ' + B.length + '</span></h3><div class="badges">' + B.map(b => '<div class="badge ' + (b.ok ? '' : 'lock') + '" data-a="badge" data-v="' + b.id + '">' + medal(b.tier, b.gl, !b.ok) + '<span>' + b.ad + '</span></div>').join('') + '</div></div>' +
     heatmap() +
     ('<div class="card">' + '<h3>' + L('Hedefim') + '</h3>' + '<div class="goals">') + Object.entries(GOALS).map(([k, g]) => '<button class="goal ' + (P.goal === k ? 'on' : '') + '" data-a="goal" data-v="' + k + '"><span class="gi">' + ui(g[0]) + '</span>' + g[1] + '</button>').join('') + '</div>' +
     row('cal', L('Haftalık gün'), '<div class="stepper"><button data-a="wd" data-v="-1">−</button><b>' + P.weeklyDays + '</b><button data-a="wd" data-v="1">+</button></div>') +
@@ -783,7 +783,7 @@ let tmInt = null, rest = null;
 const tmSave = () => { try { TM ? localStorage.setItem(TKEY, JSON.stringify(TM)) : localStorage.removeItem(TKEY); } catch (e) {} };
 const tmElapsed = () => TM ? TM.acc + (TM.run ? Date.now() - TM.start : 0) : 0;
 const hms = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600); return (h ? h + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60); };
-function miniTimer() { return TM && !$('#timer').classList.contains('on') ? '<button class="miniTimer" data-a="timer">' + ill(TM.type, 'w') + '<span id="miniT">' + hms(tmElapsed()) + '</span></button>' : ''; }
+function miniTimer() { return TM && (TM.run || tmElapsed() > 1000) && !$('#timer').classList.contains('on') ? '<button class="miniTimer" data-a="timer">' + ill(TM.type, 'w') + '<span id="miniT">' + hms(tmElapsed()) + '</span></button>' : ''; }
 function openTimer(type, plan) {
   if (!TM) { TM = { type: type || favCardio(), acc: 0, start: 0, run: false, plan: plan || null }; tmSave(); }
   $('#timer').classList.add('on'); drawTimer(); tick();
