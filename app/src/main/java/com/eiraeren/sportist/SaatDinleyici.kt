@@ -17,6 +17,7 @@ class SaatDinleyici : WearableListenerService() {
                     .putLong("t", System.currentTimeMillis())
                     .putString("cihaz", e.dataItem.uri.host ?: "")
                     .apply()
+                try { SportistWidget.guncelle(this) } catch (x: Exception) {}
             }
         }
     }

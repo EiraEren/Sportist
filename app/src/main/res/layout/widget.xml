@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_kok"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="14dp"
+    android:background="@drawable/widget_zemin">
+
+    <FrameLayout
+        android:layout_width="86dp"
+        android:layout_height="86dp">
+        <ProgressBar
+            android:id="@+id/w_halka"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminate="false"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/widget_halka" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical">
+            <TextView android:id="@+id/w_adim" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" android:text="0" />
+            <TextView android:id="@+id/w_hedef" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#A6A49B" android:textSize="10sp" android:text="/ 8.000" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="14dp"
+        android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Sportist" android:textColor="#D97757" android:textSize="12sp" android:textStyle="bold" />
+        <TextView android:id="@+id/w_seri" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" android:layout_marginTop="2dp" android:text="0 gün seri" />
+        <TextView android:id="@+id/w_bugun" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#D9D6CC" android:textSize="12sp" android:layout_marginTop="3dp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/w_oneri" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#F0A486" android:textSize="12sp" android:layout_marginTop="3dp" android:maxLines="2" android:ellipsize="end" />
+    </LinearLayout>
+</LinearLayout>

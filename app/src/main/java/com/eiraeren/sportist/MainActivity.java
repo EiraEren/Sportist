@@ -143,6 +143,12 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
+        if (req == 41) {
+            boolean ok = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            if (ok && bekleyenKosu != null) kosuBaslatGercek(bekleyenKosu);
+            else js("window.kosuCevap&&window.kosuCevap('izin')");
+            bekleyenKosu = null;
+        }
         if (req == 31) {
             boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
             if (ok) AdimSayar.INSTANCE.baslat(this);
@@ -156,7 +162,102 @@ public class MainActivity extends Activity {
         if ("androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE".equals(i.getAction())) js("window.gizlilik && window.gizlilik()");
     }
 
+    private String bekleyenKosu = null;
+
+    private void kosuServis(String eylem, String tur) {
+        Intent i = new Intent(this, KosuServisi.class).setAction(eylem);
+        if (tur != null) i.putExtra("tur", tur);
+        if (KosuServisi.BASLA.equals(eylem)) startForegroundService(i); else startService(i);
+    }
+
+    private void kosuBaslatGercek(String tur) {
+        android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+        if (lm != null && !lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)) {
+            js("window.kosuCevap&&window.kosuCevap('gps')");
+            try { startActivity(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)); } catch (Exception ignored) {}
+            return;
+        }
+        kosuServis(KosuServisi.BASLA, tur);
+        js("window.kosuCevap&&window.kosuCevap('ok')");
+    }
+
     class Kopru {
+        @JavascriptInterface
+        public void setLang(String dil) {
+            getSharedPreferences("ayar", MODE_PRIVATE).edit().putString("dil", dil).apply();
+            try { SportistWidget.Companion.guncelle(MainActivity.this); } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public String sysLang() { return java.util.Locale.getDefault().getLanguage(); }
+
+        @JavascriptInterface
+        public void speak(String metin) { Ses.INSTANCE.soyle(MainActivity.this, metin); }
+
+        @JavascriptInterface
+        public void kosuBaslat(String tur) {
+            runOnUiThread(() -> {
+                java.util.ArrayList<String> iste = new java.util.ArrayList<>();
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    iste.add(Manifest.permission.ACCESS_FINE_LOCATION); iste.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+                }
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    iste.add(Manifest.permission.POST_NOTIFICATIONS);
+                if (!iste.isEmpty() && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    bekleyenKosu = tur;
+                    requestPermissions(iste.toArray(new String[0]), 41);
+                } else {
+                    if (!iste.isEmpty()) requestPermissions(iste.toArray(new String[0]), 42);
+                    kosuBaslatGercek(tur);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void kosuDuraklat() { runOnUiThread(() -> kosuServis(KosuServisi.DURAKLAT, null)); }
+
+        @JavascriptInterface
+        public String kosuBitir() {
+            String j = Kosu.INSTANCE.json(0);
+            runOnUiThread(() -> kosuServis(KosuServisi.BITIR, null));
+            return j;
+        }
+
+        @JavascriptInterface
+        public String kosuDurum(int den) { return Kosu.INSTANCE.json(den); }
+
+        @JavascriptInterface
+        public String shareImage(String b64, boolean paylas) {
+            if (Build.VERSION.SDK_INT < 29) return "eski";
+            try {
+                byte[] veri = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, "sportist-" + System.currentTimeMillis() + ".png");
+                v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Sportist");
+                Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (u == null) return "hata";
+                OutputStream os = getContentResolver().openOutputStream(u);
+                os.write(veri); os.close();
+                if (paylas) {
+                    runOnUiThread(() -> {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType("image/png");
+                        i.putExtra(Intent.EXTRA_STREAM, u);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(i, "Sportist"));
+                    });
+                }
+                return "ok";
+            } catch (Exception e) { return "hata"; }
+        }
+
+        @JavascriptInterface
+        public void widgetGuncelle(String json) {
+            getSharedPreferences("widget", MODE_PRIVATE).edit().putString("veri", json).apply();
+            try { SportistWidget.Companion.guncelle(MainActivity.this); } catch (Exception ignored) {}
+        }
+
         @JavascriptInterface
         public String saglikDurum() { try { return saglik.durum(); } catch (Throwable t) { return "yok"; } }
 

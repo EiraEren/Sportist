@@ -54,6 +54,7 @@ object AdimSayar {
                 if (bitti) return
                 bitti = true
                 kaydet(c, e.values[0].toDouble())
+                try { SportistWidget.guncelle(c) } catch (x: Exception) {}
                 sm.unregisterListener(this)
                 planla(c); bitince?.invoke()
             }

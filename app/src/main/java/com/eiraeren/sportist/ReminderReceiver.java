@@ -36,13 +36,21 @@ public class ReminderReceiver extends BroadcastReceiver {
 
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        nm.createNotificationChannel(new NotificationChannel(KANAL, "Spor hatırlatma", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel(KANAL, "en".equals(p.getString("dil", "tr")) ? "Workout reminder" : "Spor hatırlatma", NotificationManager.IMPORTANCE_DEFAULT));
 
         Intent ac = new Intent(c, MainActivity.class);
         ac.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, 0, ac, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
-        String[] m = {
+        boolean en = "en".equals(p.getString("dil", "tr"));
+        String[] mEn = {
+                "You haven't moved yet today. Even 20 minutes makes a difference!",
+                "Keep your streak! How about a short workout?",
+                "Today's suggestion is ready, take a look 💪",
+                "Your body wants to move. Let's go!",
+                "Small steps bring big results. Take one today."
+        };
+        String[] m = en ? mEn : new String[]{
                 "Bugün henüz hareket etmedin. 20 dakika bile fark yaratır!",
                 "Serini bozma! Kısa bir antrenmana ne dersin?",
                 "Bugünün önerisi hazır, bir göz at 💪",
@@ -52,7 +60,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         Notification n = new Notification.Builder(c, KANAL)
                 .setSmallIcon(R.drawable.ic_bildirim)
                 .setColor(0xFFD97757)
-                .setContentTitle("Spor zamanı 🔥")
+                .setContentTitle("en".equals(p.getString("dil", "tr")) ? "Workout time 🔥" : "Spor zamanı 🔥")
                 .setContentText(m[new Random().nextInt(m.length)])
                 .setContentIntent(pi)
                 .setAutoCancel(true)
