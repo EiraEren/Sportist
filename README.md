@@ -12,6 +12,11 @@ Günlük sporunu takip eden ve sana göre öneri veren uygulama. Android APK'sı
 - Açık/koyu tema, yedekle/geri yükle (JSON), haftalık özeti paylaş
 - **Sağlık verileri (Health Connect)**: adım, nabız, dinlenik nabız, uyku, mesafe, aktif kalori, kilo; saatteki antrenmanlar otomatik aktarılır; öneriler uyku ve nabza göre ayarlanır
 - **Saatlik adım**: telefonun kendi adım sensörü (her 15 dk) ve **Sportist saat uygulaması** (Wear OS, Health Services) saat saat ölçer
+- **Hazır programlar**: 100 Şınav, Sıfırdan 5 km, 30 Günde Karın, Başlangıç Güç Programı; set ve aralık modlu zamanlayıcı
+- **GPS'li koşu**: arka planda rota, tempo, km bölümleri, tırmanış; sesli km anonsu
+- **Sesli koç** (Türkçe/İngilizce), **güç gelişimi** (1TM grafiği, bir sonraki ağırlık önerisi)
+- **Paylaşım kartı** (Instagram story boyutunda görsel) ve **ana ekran widget'ı**
+- **Türkçe / English**
 - İnternet gerektirmez, veriler cihazda kalır
 
 ## Derleme
