@@ -476,7 +476,8 @@ function renderNav() {
 function render() {
   renderNav();
   const v = { home: vHome, cal: vCal, stats: vStats, prof: vProf }[U.tab]();
-  $('#view').innerHTML = v + miniTimer();
+  $('#view').innerHTML = v + miniTimer() + (RUN.data && RUN.data.aktif && !RUN.on ? '<button class="miniTimer run" data-a="runOpen">' + ill(RUN.tur || 'kosu', 'w') + '<span>' + num((RUN.data.mesafe || 0) / 1000, 2) + ' km</span></button>' : '');
+  widgetPush();
 }
 let toastT;
 function toast(m, ms) { const t = $('#toast'); t.innerHTML = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2600); }
@@ -555,7 +556,7 @@ function vHome() {
 
   return '<div class="top"><div><div class="mu sm">' + selam + '</div><h1 class="serif">' + esc(P.name || 'Sporcu') + '</h1></div><span class="chip ac">' + ui('flame') + st + ' gün seri</span></div>' +
     '<div class="stories">' + stories + '</div>' +
-    '<div class="g2"><div>' + heroCard + healthCard() + todayCard + challenges() + '</div><div>' + weekCard + quickCard + tipsCard + '</div></div>';
+    '<div class="g2"><div>' + heroCard + programCard() + healthCard() + todayCard + challenges() + '</div><div>' + weekCard + quickCard + tipsCard + '</div></div>';
 }
 function vCal() {
   const [yy, mm] = U.calM.split('-').map(Number), first = new Date(yy, mm - 1, 1), days = new Date(yy, mm, 0).getDate(), off = (first.getDay() + 6) % 7, m = byDate(), t = today();
@@ -640,7 +641,7 @@ function vStats() {
     '<div class="bmlist">' + KAS.map(g => '<div class="bml"><i class="lv' + lvl[g] + '"></i><b>' + GROUPS[g] + '</b><span>' + ago(g) + '</span></div>').join('') +
     '<div class="bml"><i class="lv' + lvl.kardiyo + '"></i><b>Kardiyo</b><span>' + ago('kardiyo') + '</span></div><div class="bml"><i class="lv' + lvl.esneklik + '"></i><b>Esneklik</b><span>' + ago('esneklik') + '</span></div></div></div>' +
     '<div class="legend"><i style="background:#D97757"></i>0–2 gün <i style="background:#EDB89E"></i>3–5 <i style="background:#F6E3D9"></i>6–10 <i style="background:var(--bm0)"></i>dinlenmiş</div></div>' +
-    '<div class="card"><h3>Kişisel rekorlar</h3>' + (S.workouts.length ? prs.map(p => '<div class="pr">' + p[0] + '<span class="t">' + p[1] + '</span><b>' + p[2] + '</b></div>').join('') : empty('cal', 'Antrenman ekledikçe rekorların burada görünecek.')) + '</div></div></div>';
+    strengthCard() + '<div class="card"><h3>Kişisel rekorlar</h3>' + (S.workouts.length ? prs.map(p => '<div class="pr">' + p[0] + '<span class="t">' + p[1] + '</span><b>' + p[2] + '</b></div>').join('') : empty('cal', 'Antrenman ekledikçe rekorların burada görünecek.')) + '</div></div></div>';
 }
 function heatmap() {
   const t = today(), end = addD(weekStart(t), 6), start = addD(weekStart(t), -7 * 17), m = byDate();
@@ -682,6 +683,7 @@ function vProf() {
     (A && A.telefonAdim && LOCAL.sensor ? row('pin', 'Telefon adım sayacı', '<button class="sw ' + (LOCAL.telAcik ? 'on' : '') + '" data-a="telToggle"></button>') : '') +
     (A && A.yerelAdim ? row('clock', 'Saat uygulaması', '<span class="sm mu">' + (LOCAL.saatT ? 'son veri ' + agoTxt(LOCAL.saatT) : 'bağlı değil') + '</span>') : '') +
     row('pin', 'Günlük adım hedefi', '<div class="stepper"><button data-a="sg" data-v="-500">−</button><b>' + num(P.stepGoal, 0) + '</b><button data-a="sg" data-v="500">+</button></div>') +
+    row('spark', 'Sesli koç', '<button class="sw ' + (P.voice !== false ? 'on' : '') + '" data-a="voiceToggle"></button>') +
     row('save', 'Yedekle', '<button class="btn ghost" data-a="export">Dışa aktar</button>') +
     row('open', 'Geri yükle', '<button class="btn ghost" data-a="import">İçe aktar</button>') +
     row('trash', 'Tüm verileri sil', '<button class="btn danger" data-a="reset">Sıfırla</button>') + '</div>' +
@@ -721,7 +723,7 @@ function renderForm() {
 function exHtml() {
   if (!F.exercises.length) return '<div class="sm mu" style="margin-bottom:6px">Aşağıdan kas grubu seçerek hareket ekle ya da boş hareket ekle.</div><div class="exbtns"><button data-a="exAdd">' + ui('plus') + 'Boş hareket</button></div>';
   return F.exercises.map((e, i) => '<div class="ex"><div class="h"><input list="exlist" data-ex="' + i + '" data-k="ad" value="' + esc(e.ad) + '" placeholder="Hareket adı"><span class="g">' + (GROUPS[e.g] || '—') + '</span><button class="x" data-a="exDel" data-v="' + i + '">' + ui('x') + '</button></div>' +
-    '<div class="set-row sm mu"><span>Set</span><span>Tekrar</span><span>Kg</span><span></span></div>' +
+    exHint(e) + '<div class="set-row sm mu"><span>Set</span><span>Tekrar</span><span>Kg</span><span></span></div>' +
     e.sets.map((s, j) => '<div class="set-row"><b>' + (j + 1) + '</b><input type="number" inputmode="numeric" data-ex="' + i + '" data-s="' + j + '" data-k="r" value="' + s.r + '"><input type="number" inputmode="decimal" step="0.5" data-ex="' + i + '" data-s="' + j + '" data-k="kg" value="' + s.kg + '" placeholder="—"><button class="del" data-a="setDel" data-v="' + i + ':' + j + '">' + ui('x') + '</button></div>').join('') +
     '<div class="exbtns"><button data-a="setAdd" data-v="' + i + '">' + ui('plus') + 'Set ekle</button></div></div>').join('') + '<div class="exbtns"><button data-a="exAdd">' + ui('plus') + 'Boş hareket</button></div>';
 }
@@ -743,6 +745,8 @@ function saveW() {
     exercises: F.type === 'fitness' ? F.exercises.filter(e => e.ad.trim()).map(e => ({ ad: e.ad.trim(), g: e.g || (EXS.find(x => x.ad.toLowerCase() === e.ad.trim().toLowerCase()) || {}).g || '', sets: e.sets.filter(s => +s.r > 0).map(s => ({ r: +s.r, kg: +s.kg || 0 })) })) : [],
   };
   if (F.hcId) { w.hcId = F.hcId; w.src = F.src; w.hr = F.hr; }
+  if (F.route) { w.route = F.route; w.splits = F.splits; w.elev = F.elev; }
+  const progI = F.progIdx;
   const isEdit = !!F.id;
   if (isEdit) S.workouts = S.workouts.map(x => (x.id === w.id ? w : x)); else S.workouts.push(w);
   save(); closeSheet();
@@ -750,6 +754,7 @@ function saveW() {
   const R = records([w]), msgs = [];
   Object.keys(R).forEach(k => { if (k.startsWith('km_') || k.startsWith('ex_') || k.startsWith('reps_') || k === 'pace') { const old = beforeR[k]; const better = k === 'pace' ? (!old || R[k].v < old.v) : (!old || R[k].v > old.v); if (better && old) msgs.push(k === 'pace' ? 'tempo ' + paceStr(R[k].v) : k.startsWith('ex_') ? R[k].ad + ' ' + num(R[k].v) + ' kg' : k.startsWith('reps_') ? R[k].v + ' ' + TYPES[k.slice(5)].ad.toLocaleLowerCase('tr') : num(R[k].v) + ' km'); } });
   U.sel = w.date;
+  if (progI != null) progMark(progI, w.date);
   render();
   if (newB.length) { confetti(); toast('<span class="tmed">' + medal(newB[0].tier, newB[0].gl) + '</span>Yeni rozet: <b>' + newB.map(b => b.ad).join(', ') + '</b>', 4000); }
   else if (msgs.length) { confetti(); toast(ui('trophy') + 'Yeni rekor: ' + esc(msgs.join(', ')), 3800); }
@@ -763,7 +768,7 @@ function detail(id) {
     '<div class="det"><div><b>' + fmtMin(w.duration) + '</b><span>süre</span></div><div><b>' + w.kcal + '</b><span>kcal</span></div><div><b>' + w.rpe + '/10</b><span>zorluk</span></div>' + (w.reps ? '<div><b>' + w.reps + '</b><span>tekrar</span></div>' : '') + (w.hr ? '<div><b>' + w.hr + '</b><span>ort. nabız</span></div>' : '') +
     (w.distance ? '<div><b>' + num(w.distance) + ' km</b><span>mesafe</span></div><div><b>' + paceStr(w.duration / w.distance).replace(' /km', '') + '</b><span>dk/km</span></div><div><b>' + num(w.distance / (w.duration / 60)) + '</b><span>km/s</span></div>' : '') + '</div>' +
     (w.exercises && w.exercises.length ? '<div class="card" style="box-shadow:none">' + w.exercises.map(e => '<div class="pr"><span class="t"><b style="color:var(--tx)">' + esc(e.ad) + '</b><br><span class="sm mu">' + e.sets.map(s => s.r + (s.kg ? '×' + num(s.kg) + 'kg' : '')).join(' · ') + '</span></span><span class="chip">' + (GROUPS[e.g] || '') + '</span></div>').join('') + '</div>' : '') +
-    (w.notes ? '<p class="note">' + ui('note') + esc(w.notes) + '</p>' : '') +
+    routeDetailHtml(w) + (w.notes ? '<p class="note">' + ui('note') + esc(w.notes) + '</p>' : '') +
     '<div class="btnrow"><button class="btn danger" data-a="delW" data-v="' + w.id + '">Sil</button><button class="btn ghost flex1" data-a="dup" data-v="' + w.id + '">' + ui('copy') + 'Tekrarla</button><button class="btn primary flex1" data-a="edit" data-v="' + w.id + '">' + ui('edit') + 'Düzenle</button></div>');
 }
 
@@ -782,9 +787,11 @@ function openTimer(type, plan) {
 function drawTimer() {
   const T = TYPES[TM.type];
   $('#timer').innerHTML = '<button class="close" data-a="timerHide" title="Küçült">' + ui('chev') + '</button>' +
-    '<div class="tsel">' + Object.entries(TYPES).map(([k, t]) => '<button class="' + (k === TM.type ? 'on' : '') + '" data-a="tmType" data-v="' + k + '">' + ill(k, 'w') + '</button>').join('') + '</div>' +
+    (TM.plan && (TM.plan.aralik || TM.plan.setler) ? '<div class="tplan">' + esc(TM.plan.title || '') + '</div>' : '<div class="tsel">' + Object.entries(TYPES).map(([k, t]) => '<button class="' + (k === TM.type ? 'on' : '') + '" data-a="tmType" data-v="' + k + '">' + ill(k, 'w') + '</button>').join('') + '</div>') +
     '<div class="tart">' + ill(TM.type, 'w') + '</div><div style="font-size:20px;font-weight:700">' + T.ad + '</div>' +
     '<div class="clock" id="clock">' + hms(tmElapsed()) + '</div><div class="sub">' + (TM.plan ? 'Hedef: ' + TM.plan.duration + ' dk' : TM.run ? 'Devam ediyor' : 'Hazır olduğunda başlat') + '</div>' +
+    tmExtraHtml() +
+    (gpsOk() && TYPES[TM.type] && TYPES[TM.type].km && !TM.acc && !TM.run ? '<button class="gpsbtn" data-a="gpsStart">' + ui('pin') + 'GPS ile takip et (rota, tempo, sesli km)</button>' : '') +
     '<div class="restc" id="restc"></div>' +
     '<div class="ctl"><button class="round s" data-a="tmReset" title="Sıfırla">' + ui('reset') + '</button><button class="round" data-a="tmPlay">' + ui(TM.run ? 'pause' : 'play') + '</button><button class="round s" data-a="tmDone" title="Bitir">' + ui('check') + '</button></div>' +
     '<div class="sm" style="opacity:.85;margin-bottom:8px">Dinlenme sayacı</div><div class="rest">' + [30, 60, 90, 120].map(s => '<button data-a="rest" data-v="' + s + '">' + s + ' sn</button>').join('') + '</div>';
@@ -793,19 +800,21 @@ function tick() {
   clearInterval(tmInt);
   tmInt = setInterval(() => {
     const c = $('#clock'); if (c) c.textContent = hms(tmElapsed());
+    if (window.tmExtraTick) tmExtraTick();
     const mt = $('#miniT'); if (mt) mt.textContent = hms(tmElapsed());
     const rc = $('#restc');
     if (rest) {
       const left = Math.ceil((rest - Date.now()) / 1000);
-      if (left <= 0) { rest = null; if (rc) rc.textContent = 'Dinlenme bitti, devam!'; vib(600); setTimeout(() => { const r2 = $('#restc'); if (r2 && !rest) r2.textContent = ''; }, 2500); }
+      if (left <= 0) { rest = null; if (rc) rc.textContent = 'Dinlenme bitti, devam!'; vib(600); if (window.restDone) restDone(); setTimeout(() => { const r2 = $('#restc'); if (r2 && !rest) r2.textContent = ''; }, 2500); }
       else if (rc) rc.textContent = 'Dinlenme: ' + left + ' sn';
     }
-    if (TM && TM.plan && TM.run && !TM.goalHit && tmElapsed() >= TM.plan.duration * 60000) { TM.goalHit = true; tmSave(); vib(800); toast(ui('target') + 'Hedef süreye ulaştın!'); }
+    if (TM && TM.plan && TM.run && !TM.goalHit && tmElapsed() >= TM.plan.duration * 60000) { TM.goalHit = true; tmSave(); vib(800); toast(ui('target') + 'Hedef süreye ulaştın!'); if (!TM.plan.aralik) say(L('Hedef süreye ulaştın!')); }
     if (!TM && !rest) clearInterval(tmInt);
   }, 250);
 }
 const vib = ms => { try { if (A && A.vibrate) A.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
-function hideTimer() { $('#timer').classList.remove('on'); if (A && A.keepScreenOn) A.keepScreenOn(false); render(); if (TM) tick(); }
+function hideTimer() { $('#timer').classList.remove('on'); if (A && A.keepScreenOn) A.keepScreenOn(false); render(); if (TM) tick();
+runResume(); }
 
 /* ---------- Paylaş / yedek ---------- */
 function shareWeek() {
@@ -889,7 +898,7 @@ const ACT = {
   tmDone: () => {
     const mins = Math.max(1, Math.round(tmElapsed() / 60000)), p = TM.plan, type = TM.type;
     TM = null; tmSave(); rest = null; hideTimer();
-    openAdd({ type, duration: mins, rpe: p && p.type === type ? p.rpe : 5, list: p && p.type === type ? p.list : [] });
+    openAdd({ type, duration: mins, rpe: p && p.type === type ? p.rpe : 5, list: p && p.type === type ? p.list : [], progIdx: p ? p.progIdx : null, reps: p && p.setler ? p.setler.filter(x => x !== 'max').reduce((a, b) => a + b, 0) : '' });
   },
   rest: v => { rest = Date.now() + +v * 1000; tick(); vib(30); },
   badge: v => { const b = badges().find(x => x.id === v); toast('<span class="tmed">' + medal(b.tier, b.gl, !b.ok) + '</span><b>' + b.ad + '</b> · ' + b.ds + (b.ok ? ' · kazanıldı' : ' · kilitli')); },
@@ -901,7 +910,7 @@ const ACT = {
   export: exportData,
   import: importData,
   reset: async () => { const ok = await ask('Her şeyi sil', 'Tüm antrenmanlar, kilo kayıtları ve ayarlar silinecek. Önce yedek almanı öneririm.', 'Hepsini sil', true); if (!ok) return; S = def(); save(); applyTheme(); render(); onboarding(); },
-  share: shareWeek,
+  share: () => shareSheet('hafta'),
   oGoal: v => { onboarding.g = v; document.querySelectorAll('#o_goal .goal').forEach(b => b.classList.toggle('on', b.dataset.v === v)); },
   oDays: v => { onboarding.d = +v; document.querySelectorAll('#o_days button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); },
   oSave: () => {
@@ -915,9 +924,11 @@ const ACT = {
   steps: v => stepSheet(v || today()),
   hcLink: () => { if (!A || !A.saglikDurum) return; const st = A.saglikDurum(); if (st === 'yok') { toast(ui('heart') + 'Bu cihazda Health Connect bulunamadı'); return; } if (S.health.linked) { toast(ui('reset') + 'Sağlık verileri yenileniyor…'); A.saglikOku(35); } else A.saglikBagla(); },
   hcSettings: () => { if (A && A.saglikAyarlar) A.saglikAyarlar(); },
+  voiceToggle: () => { S.profile.voice = S.profile.voice === false; save(); render(); if (S.profile.voice) say(L('Sesli koç açık')); },
   telToggle: () => { if (A && A.telefonAdim) A.telefonAdim(!LOCAL.telAcik); },
   sg: v => { S.profile.stepGoal = Math.min(30000, Math.max(2000, S.profile.stepGoal + +v)); save(); render(); },
 };
+Object.assign(ACT, window.EXTRA_ACT || {});
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const f = ACT[el.dataset.a]; if (f) { if (el.tagName !== 'INPUT') e.preventDefault(); f(el.dataset.v, el); }
