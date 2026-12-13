@@ -135,6 +135,7 @@ const UI = {
   chart: '<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M19 6.5l1.5-1.5"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/>',
   muscle: '<path d="M4 17c2-6 5-9 8-10l1.5-3 3 1-1 3.5c2 .5 3.5 2.5 3.5 5 0 3-3 5.5-7 5.5H6z"/>',
 };
 const ui = (k, cls) => '<svg class="ui ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (UI[k] || '') + '</svg>';
@@ -180,7 +181,7 @@ function bodyMap(lv) {
       s += '<rect x="' + X(31) + '" y="71" width="18" height="5" rx="2.5" fill="' + base + '"/>';
     }
     s += '<rect x="' + X(28) + '" y="88" width="11" height="48" rx="5.5" fill="' + c('bacak') + '"/><rect x="' + X(41) + '" y="88" width="11" height="48" rx="5.5" fill="' + c('bacak') + '"/>';
-    s += '<text x="' + X(40) + '" y="150" text-anchor="middle" font-size="9" fill="var(--mu)" font-family="system-ui,sans-serif">' + (back ? 'Arka' : 'Ön') + '</text>';
+    s += '<text x="' + X(40) + '" y="150" text-anchor="middle" font-size="9" fill="var(--mu)" font-family="system-ui,sans-serif">' + (back ? L('Arka') : L('Ön')) + '</text>';
     return s;
   };
   return '<svg class="bodymap" viewBox="0 0 170 156">' + sil(0, false) + sil(90, true) + '</svg>';

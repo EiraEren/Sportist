@@ -57,7 +57,7 @@ function _guc() {
   const out = [];
   for (let w = 1; w <= 8; w++) for (let d = 1; d <= 3; d++) {
     const A2 = ((w - 1) * 3 + d) % 2 === 1;
-    const liste = A2 ? ['Squat — 3×8', 'Bench Press — 3×8', 'Barbell Row — 3×8', 'Plank — 3×40 sn'] : ['Deadlift — 3×5', 'Shoulder Press — 3×8', 'Barfiks — 3×maks', 'Lunge — 3×10'];
+    const liste = A2 ? ['Squat — 3×8', 'Bench Press — 3×8', 'Barbell Row — 3×8', L('Plank — 3×40 sn')] : ['Deadlift — 3×5', 'Shoulder Press — 3×8', L('Barfiks') + ' — 3×' + L('maks'), 'Lunge — 3×10'];
     out.push({ baslik: L('Hafta {w} · Gün {d}', { w, d }) + ' · ' + (A2 ? 'A' : 'B'), tur: 'fitness', dk: 45, rpe: 7, liste, not: L('Her hafta ağırlığı 2,5 kg artırmayı dene') });
   }
   return out;
